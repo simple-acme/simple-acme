@@ -131,23 +131,20 @@ namespace PKISharp.WACS.DomainObjects
                     // Chain cannot be resolved any further
                     break;
                 }
-                orderedCollection.Add(signedBy);
-                lastChainElement = signedBy;
-                certonly.Remove(signedBy);
-            }
-            if (lastChainElement != Leaf)
-            {
-                if (lastChainElement.IssuerDN.ToString() == lastChainElement.SubjectDN.ToString())
+                if (signedBy.IssuerDN.ToString() == signedBy.SubjectDN.ToString())
                 {
                     // Last certificate is self-signed, so it is the root
                     // it is not common for ACME servers to send the actual
                     // root certificate as part of the chain.
-                    Root = lastChainElement;
+                    Root = signedBy;
+                    break;
                 }
                 else
                 {
-                    // Last element is just another intermediate
-                    orderedCollection.Add(lastChainElement);
+                    // Regular intermediate certificate, add to the chain and continue
+                    orderedCollection.Add(signedBy);
+                    lastChainElement = signedBy;
+                    certonly.Remove(signedBy);
                 }
             }
             Intermediates = orderedCollection;
