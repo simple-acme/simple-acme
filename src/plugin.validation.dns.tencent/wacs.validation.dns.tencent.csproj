@@ -14,7 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="TencentCloudSDK.Common" Version="3.0.1534" />
+    <PackageReference Include="TencentCloudSDK.Common" Version="3.0.1543" />
   </ItemGroup>
 
   <ItemGroup>
