@@ -2,9 +2,9 @@
 using PKISharp.WACS.DomainObjects;
 using PKISharp.WACS.Services;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
-
 namespace PKISharp.WACS.Extensions
 {
     public static class CertificateInfoExtensions
@@ -85,5 +85,31 @@ namespace PKISharp.WACS.Extensions
             }
         }
 
+        /// <summary>
+        /// Get the root certificate from the Operating System
+        /// </summary>
+        /// <param name="ci"></param>
+        /// <returns></returns>
+        public static X509Certificate2? GetRoot(this ICertificateInfo ci)
+        {
+            // If the root is included in the certificate
+            // as provided by the CA, we can just use that
+            if (ci.Root != null)
+            {
+                return X509CertificateLoader.LoadCertificate(ci.Root.GetEncoded());
+            }
+
+            // ...otherwise let the operating system try
+            // build the chain to the root
+            var starting = ci.Intermediates.LastOrDefault() ?? ci.Leaf;
+            using var chain = new X509Chain();
+            var netCertificate = X509CertificateLoader.LoadCertificate(starting.GetEncoded());
+            _ = chain.Build(netCertificate);
+            if (chain.ChainElements.Count > 1)
+            { 
+                return chain.ChainElements.Last().Certificate;
+            }
+            return null;
+        }
     }
 }

@@ -13,6 +13,7 @@ using PKISharp.WACS.Services.Serialization;
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 
 namespace PKISharp.WACS.Plugins.StorePlugins
@@ -83,23 +84,23 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 name = name.Replace("*", "_");
 
                 // Base certificate
-                var certificateExport = input.Certificate.GetEncoded();
+                var certificateExport = input.Leaf.GetEncoded();
                 var certString = PemService.GetPem("CERTIFICATE", certificateExport);
                 var chainString = "";
                 var rootString = "";
 
                 // Rest of the chain
-                foreach (var chainCertificate in input.Chain)
+                foreach (var chainCertificate in input.Intermediates)
                 {
                     var chainCertificateExport = chainCertificate.GetEncoded();
-                    if (chainCertificate.SubjectDN.ToString() != chainCertificate.IssuerDN.ToString())
-                    {
-                        chainString += PemService.GetPem("CERTIFICATE", chainCertificateExport);
-                    }
-                    else
-                    {
-                        rootString += PemService.GetPem("CERTIFICATE", chainCertificateExport);
-                    }
+                    chainString += PemService.GetPem("CERTIFICATE", chainCertificateExport);
+                }
+                // Root certificate
+                var rootCertificate = input.GetRoot();
+                if (rootCertificate != null)
+                {
+                    var rootCertificateExport = rootCertificate.Export(X509ContentType.Cert);
+                    rootString = PemService.GetPem("CERTIFICATE", rootCertificateExport);
                 }
 
                 // Save chains

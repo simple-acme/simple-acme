@@ -59,11 +59,11 @@ namespace PKISharp.WACS.DomainObjects
             // Self-signed (unit test)
             main ??= certificates.First();
 
-            Certificate = main.Certificate;
+            Leaf = main.Certificate;
             FriendlyName = main.alias;
 
             // Compute fingerprint
-            var encoded = Certificate.GetEncoded();
+            var encoded = Leaf.GetEncoded();
             var sha1 = new Sha1Digest();
             sha1.BlockUpdate(encoded, 0, encoded.Length);
             _hash = new byte[20];
@@ -71,12 +71,12 @@ namespace PKISharp.WACS.DomainObjects
             Thumbprint = Convert.ToHexString(_hash);
 
             // Identify identifiers
-            var str = Certificate.SubjectDN.CommonName();
+            var str = Leaf.SubjectDN.CommonName();
             if (!string.IsNullOrWhiteSpace(str))
             {
                 CommonName = new DnsIdentifier(str);
             }
-            _san = Certificate.
+            _san = Leaf.
                 GetSubjectAlternativeNameExtension().
                 GetNames().
                 Select<GeneralName, Identifier>(name =>
@@ -120,8 +120,8 @@ namespace PKISharp.WACS.DomainObjects
 
             // Now order the remaining certificates in the correct order of who signed whom.
             var certonly = certificates.Select(t => t.Certificate).ToList();
-            certonly.Remove(Certificate);
-            var lastChainElement = Certificate;
+            certonly.Remove(Leaf);
+            var lastChainElement = Leaf;
             var orderedCollection = new List<X509Certificate>();
             while (certonly.Count > 0)
             {
@@ -135,18 +135,35 @@ namespace PKISharp.WACS.DomainObjects
                 lastChainElement = signedBy;
                 certonly.Remove(signedBy);
             }
-            Chain = orderedCollection;
+            if (lastChainElement != Leaf)
+            {
+                if (lastChainElement.IssuerDN.ToString() == lastChainElement.SubjectDN.ToString())
+                {
+                    // Last certificate is self-signed, so it is the root
+                    // it is not common for ACME servers to send the actual
+                    // root certificate as part of the chain.
+                    Root = lastChainElement;
+                }
+                else
+                {
+                    // Last element is just another intermediate
+                    orderedCollection.Add(lastChainElement);
+                }
+            }
+            Intermediates = orderedCollection;
         }
 
         public PfxWrapper Collection { get; private set; }
 
-        public X509Certificate Certificate { get; private set; }
+        public X509Certificate Leaf { get; private set; }
+
+        public X509Certificate? Root { get; private set; }
 
         public string FriendlyName { get; private set; }
 
         public AsymmetricKeyParameter? PrivateKey { get; private set; }
 
-        public IEnumerable<X509Certificate> Chain { get; private set; }
+        public IEnumerable<X509Certificate> Intermediates { get; private set; }
 
         public DnsIdentifier? CommonName { get; private set; }
 

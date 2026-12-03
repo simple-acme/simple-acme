@@ -178,7 +178,7 @@ namespace PKISharp.WACS
                     continue;
                 }
                 orderResult.Thumbprint = order.NewCertificate.Thumbprint;
-                orderResult.ExpireDate = order.NewCertificate.Certificate.NotAfter;
+                orderResult.ExpireDate = order.NewCertificate.Leaf.NotAfter;
 
                 // Handle installation and store
                 renewResult.Abort = await ProcessOrder(order);
@@ -205,7 +205,7 @@ namespace PKISharp.WACS
                 {
                     log.Error(ex, "Error getting renewal information from server");
                 }
-                var dueDate = _dueDate.ComputeDueDate(order.NewCertificate.Certificate, renewalInfo);
+                var dueDate = _dueDate.ComputeDueDate(order.NewCertificate.Leaf, renewalInfo);
                 
                 // Only store in history if the server actually wants it
                 // to happen earlier than what we are currently calculating
