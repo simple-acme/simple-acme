@@ -16,9 +16,10 @@ namespace PKISharp.WACS.Services
         /// </summary>
         /// <param name="option"></param>
         /// <returns></returns>
-        private static string? Root(CertificateOption option) => 
-            option.WithoutPrivateKey.Chain.LastOrDefault()?.IssuerDN.CommonName(true) ?? 
-            option.WithoutPrivateKey.Certificate.IssuerDN.CommonName(true);
+        private static string? Root(CertificateOption option) =>
+            option.WithoutPrivateKey.Root?.IssuerDN.CommonName(true) ??
+            option.WithoutPrivateKey.Intermediates.LastOrDefault()?.IssuerDN.CommonName(true) ?? 
+            option.WithoutPrivateKey.Leaf.IssuerDN.CommonName(true);
 
         /// <summary>
         /// Choose between different versions of the certificate

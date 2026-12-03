@@ -22,7 +22,7 @@ namespace PKISharp.WACS.Services
         public bool ShouldRun(OrderContext order)
         {
             var previous = order.CachedCertificate;
-            var previousCert = order.CachedCertificate?.Certificate;
+            var previousCert = order.CachedCertificate?.Leaf;
             if (previous != null && previousCert != null)
             {
                 logService.Verbose("{name}: previous thumbprint {thumbprint}", order.OrderFriendlyName, previous.Thumbprint);

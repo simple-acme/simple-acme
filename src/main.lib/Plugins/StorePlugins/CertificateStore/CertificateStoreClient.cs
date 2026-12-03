@@ -237,7 +237,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 log.Warning(ex, $"Error opening intermediate certificate store");
                 store = _store;
             }
-            foreach (var bcCert in certificate.Chain)
+            foreach (var bcCert in certificate.Intermediates)
             {
                 var cert = X509CertificateLoader.LoadCertificate(bcCert.GetEncoded());
                 try

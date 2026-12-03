@@ -44,7 +44,7 @@ namespace PKISharp.WACS
                         {
                             try
                             {
-                                var certificateDer = cache.Certificate.GetEncoded();
+                                var certificateDer = cache.Leaf.GetEncoded();
                                 await client.RevokeCertificate(certificateDer);
                                 result.OrderResults.Add(new OrderResult(order.Key) { Revoked = true });
                             }
