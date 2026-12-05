@@ -115,6 +115,7 @@ namespace PKISharp.WACS.Services
                         var words = EscapeConsole(x.Description)?.Split(' ') ?? [];
                         while (pos < words.Length)
                         {
+                            
                             var line = "";
                             while (line == "" || (pos < words.Length && line.Length + words[pos].Length + 1 < step))
                             {
@@ -260,7 +261,7 @@ namespace PKISharp.WACS.Services
                 replace = $"{InputService.Green}{replace}{InputService.Reset}";
             }
             input = BacktickRegex().Replace(input, replace);
-            return input;
+            return input.Replace("``", "`");
         }
 
         /// <summary>
@@ -276,7 +277,7 @@ namespace PKISharp.WACS.Services
             internal required string? Condition;
         }
 
-        [GeneratedRegex("`(.+?)`")]
+        [GeneratedRegex("`((?:[^`]|``)*)`")]
         internal static partial Regex BacktickRegex();
     }
 }
