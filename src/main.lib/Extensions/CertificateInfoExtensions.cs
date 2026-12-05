@@ -105,7 +105,8 @@ namespace PKISharp.WACS.Extensions
             using var chain = new X509Chain();
             var netCertificate = X509CertificateLoader.LoadCertificate(starting.GetEncoded());
             _ = chain.Build(netCertificate);
-            if (chain.ChainElements.Count > 1)
+            if (chain.ChainElements.Count > 1 &&
+                !chain.ChainStatus.Any(status => (status.Status & X509ChainStatusFlags.PartialChain) != 0))
             { 
                 return chain.ChainElements.Last().Certificate;
             }
