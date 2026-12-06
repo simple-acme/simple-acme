@@ -1,9 +1,14 @@
 # Publish NuGet
-
-if ([string]::IsNullOrWhiteSpace($env:NugetApiKey)) {
-	$env:NugetApiKey = Read-Host "Nuget API key"
+$Files = Get-ChildItem $Final
+$NuGetPath = "..\..\nuget"
+Push-Location $NuGetPath
+git checkout main
+git pull
+$Files | Where-Object { $_.Extension -eq ".nupkg" } | Foreach-Object {
+	Write-Host "Copying $($_.Name) to NuGet folder..."
+	Copy-Item $_.FullName -Destination "." -Verbose
 }
-
-Get-ChildItem $Final | Where-Object { $_.Extension -eq ".nupkg" } | Foreach-Object {
-   dotnet nuget push $_.FullName --source https://api.nuget.org/v3/index.json --skip-duplicate --api-key $env:NugetApiKey
-}
+git add .
+git commit -m "Release $env:APPVEYOR_REPO_TAG_NAME"
+git push
+Pop-Location

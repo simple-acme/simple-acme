@@ -88,6 +88,31 @@ function ClearFolders {
 	Remove-Item $Bundle\* -recurse
 }
 
+function SimpleToWin($folder) {
+	
+	# Modify settings file
+	$settings = "$folder\settings_default.json"
+	if (!(Test-Path $settings)) {
+		$settings = "$folder\settings.json"
+	}
+	$config = Get-Content $settings -Raw | ConvertFrom-Json 
+	$config.Client.ClientName = "win-acme"
+	$config.Acme.DefaultBaseUri = "https://acme.zerossl.com/v2/DV90/"
+	$config.Acme.DefaultBaseUriTest = $null
+	$config.Acme.DefaultBaseUriImport = $null
+	Set-Content $settings ($config | ConvertTo-Json -Depth 10)
+
+	# Modify csproj file
+	$csproj = "$folder\wacs.csproj"
+	if (Test-Path $csproj) {
+		$xml = [xml]::new() 
+		$xml.PreserveWhitespace = $true
+		$xml.Load($csproj)
+		$xml.SelectSingleNode("//PackageId").InnerText = "win-acme"
+		$xml.Save($csproj)
+	}
+}
+
 $Version = $env:APPVEYOR_BUILD_VERSION
 $Configs = $env:Configs.Split()
 $Platforms = $env:Platforms.Split()

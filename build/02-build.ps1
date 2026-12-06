@@ -23,12 +23,6 @@ if ($Clean) {
 	}
 }
 
-# Build Nuget package
-if ($BuildNuget) {	
-	Status "Publish NuGet..."
-	& dotnet pack $Root\src\main\wacs.csproj -c "Release" /p:PublishSingleFile=false /p:PublishReadyToRun=false /p:RuntimeIdentifiers=
-}
-
 # Build regular releases
 foreach ($platform in $platforms) 
 {
@@ -90,6 +84,16 @@ if ($BuildPlugins) {
 
 	# Save plugin metadata for create-artifacts script
 	Export-CliXml -InputObject $plugins -Path $Root\out\plugins.xml
+}
+
+# Build Nuget packages
+if ($BuildNuget) {	
+	Status "Publish NuGet..."
+	# simple-acme
+	& dotnet pack $Root\src\main\wacs.csproj -c "Release" /p:PublishSingleFile=false /p:PublishReadyToRun=false /p:RuntimeIdentifiers=
+	# win-acme
+	SimpleToWin $Root\src\main
+	& dotnet pack $Root\src\main\wacs.csproj -c "Release" /p:PublishSingleFile=false /p:PublishReadyToRun=false /p:RuntimeIdentifiers=
 }
 
 Status "Build complete!"
