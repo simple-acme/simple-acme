@@ -1,7 +1,7 @@
 # Publish NuGet
 $Files = Get-ChildItem $Final
 $NuGetPath = "..\..\nuget"
-Push-Location $NuGetPath
+Push-Location $NuGetPath -ErrorAction Stop
 git checkout main
 git pull
 $Files | Where-Object { $_.Extension -eq ".nupkg" } | Foreach-Object {

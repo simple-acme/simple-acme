@@ -1,7 +1,7 @@
 # Publish docs
 $Files = Get-ChildItem $Final
 $DocsPath = "..\..\simple-acme.github.io"
-Push-Location $DocsPath
+Push-Location $DocsPath -ErrorAction Stop
 git checkout main
 git pull
 git branch $env:APPVEYOR_REPO_TAG_NAME
