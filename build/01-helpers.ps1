@@ -92,7 +92,7 @@ function SimpleToWin($folder) {
 	
 	# Modify settings file
 	$settings = @("$folder\settings_default.json", "$folder\settings.json", "$folder\settings.linux.json")
-	for ($setting in $settings) {
+	foreach ($setting in $settings) {
 		if (Test-Path $setting) {
 			$config = Get-Content $setting -Raw | ConvertFrom-Json 
 			$config.Client.ClientName = "win-acme"
