@@ -213,7 +213,7 @@ namespace PKISharp.WACS.Services
                         showType = "string";
                         subType = "uri";
                     }
-                    else if (type == typeof(List<string>))
+                    else if (type == typeof(List<string>) || type == typeof(IEnumerable<string>))
                     {
                         showType = "string[]";
                     }

@@ -15,4 +15,3 @@ ConvertMain "pluggable" "arm64"
 ConvertMain "trimmed" "x64"
 ConvertMain "trimmed" "x86"
 ConvertMain "trimmed" "arm64"
-ConvertNuGet
