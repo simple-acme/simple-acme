@@ -323,8 +323,8 @@ namespace PKISharp.WACS.Clients.Acme
         /// <returns></returns>
         private static string CertificateId(ICertificateInfo certificate)
         {
-            var serialBytes = certificate.Certificate.SerialNumber.ToByteArray();
-            var keyAuth = AuthorityKeyIdentifier.GetInstance(certificate.Certificate.GetExtensionValue(X509Extensions.AuthorityKeyIdentifier).GetOctets());
+            var serialBytes = certificate.Leaf.SerialNumber.ToByteArray();
+            var keyAuth = AuthorityKeyIdentifier.GetInstance(certificate.Leaf.GetExtensionValue(X509Extensions.AuthorityKeyIdentifier).GetOctets());
             var keyAuthBytes = keyAuth.KeyIdentifier.GetOctets();
             var serial = Base64Tool.UrlEncode([.. serialBytes]);
             var keyauth = Base64Tool.UrlEncode([.. keyAuthBytes]);

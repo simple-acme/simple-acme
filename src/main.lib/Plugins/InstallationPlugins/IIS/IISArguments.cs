@@ -15,10 +15,10 @@ namespace PKISharp.WACS.Plugins.InstallationPlugins
         [CommandLine(Obsolete = true, Description = "Specify site to install new bindings to. Defaults to the source if that is an IIS site.")]
         public long? FtpSiteId { get; set; }
 
-        [CommandLine(Name = SslPortParameterName, Description = "Port number to use for newly created HTTPS bindings. Defaults to " + IISClient.DefaultBindingPortFormat + ".")]
+        [CommandLine(Name = SslPortParameterName, Description = "Port number to use for newly created HTTPS bindings. Defaults to `" + IISClient.DefaultBindingPortFormat + "`.")]
         public int? SSLPort { get; set; }
 
-        [CommandLine(Name = SslIpParameterName, Description = "IP address to use for newly created HTTPS bindings. Defaults to " + IISClient.DefaultBindingIp + ".")]
+        [CommandLine(Name = SslIpParameterName, Description = "IP address to use for newly created HTTPS bindings. Defaults to `" + IISClient.DefaultBindingIp + "`.")]
         public string? SSLIPAddress { get; set; }
     }
 }

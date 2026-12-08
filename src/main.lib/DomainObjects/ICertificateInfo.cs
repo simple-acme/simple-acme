@@ -14,19 +14,26 @@ namespace PKISharp.WACS.DomainObjects
         PfxWrapper Collection { get; }
 
         /// <summary>
-        /// The main certificate
+        /// The leaf certificate
         /// </summary>
-        X509Certificate Certificate { get; }
+        X509Certificate Leaf { get; }
+
+        /// <summary>
+        /// The intermediate certificate chain, in the correct 
+        /// order excluding the leaf certificate and the root 
+        /// certificate.
+        /// </summary>
+        IEnumerable<X509Certificate> Intermediates { get; }
+
+        /// <summary>
+        /// The root certificate
+        /// </summary>
+        X509Certificate? Root { get; }
 
         /// <summary>
         /// Private key in Bouncy Castle format
         /// </summary>
         AsymmetricKeyParameter? PrivateKey { get; }
-
-        /// <summary>
-        /// The certificate chain, in the correct order
-        /// </summary>
-        IEnumerable<X509Certificate> Chain { get; }
 
         /// <summary>
         /// The common name / subject name
@@ -46,12 +53,12 @@ namespace PKISharp.WACS.DomainObjects
         string FriendlyName { get; }
 
         /// <summary>
-        /// Main certificate hash
+        /// Leaf certificate hash
         /// </summary>
         byte[] GetHash();
 
         /// <summary>
-        /// Main certificate thumbprint
+        /// Leaf certificate thumbprint
         /// </summary>
         string Thumbprint { get; }
     }

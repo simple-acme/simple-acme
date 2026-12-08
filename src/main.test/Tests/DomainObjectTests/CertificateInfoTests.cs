@@ -132,6 +132,7 @@ btUK9CQkVXXUE5FDNjWBh/WxofE=
             var collection = certinfo.AsCollection(Net.X509KeyStorageFlags.EphemeralKeySet, new Mock.Services.LogService(), new InheritSettings());
             var main = collection.FirstOrDefault(x => !collection.Any(y => x.Subject == y.Issuer));
             Assert.IsNotNull(main);
+            Assert.IsNotNull(certinfo.GetRoot());
         }
 
 

@@ -437,7 +437,7 @@ namespace PKISharp.WACS.Services
         public CertificateInfoCache? PreviousInfo(Renewal renewal, string order)
         {
             var allInfos = CachedInfos(renewal).
-                OrderByDescending(x => x.Certificate.NotBefore).
+                OrderByDescending(x => x.Leaf.NotBefore).
                 ToList();
             var ret = allInfos.
                 Where(c => c.CacheFile.Name.Contains($"-{order}-")).
