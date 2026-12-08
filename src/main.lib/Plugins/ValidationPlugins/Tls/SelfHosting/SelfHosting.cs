@@ -1,6 +1,7 @@
 ﻿using ACMESharp.Authorizations;
 using Org.BouncyCastle.Asn1;
 using PKISharp.WACS.Context;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Plugins.Interfaces;
 using PKISharp.WACS.Services;
 using PKISharp.WACS.Services.Serialization;
@@ -102,7 +103,18 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Tls
                             true));
 
                 var sanBuilder = new SubjectAlternativeNameBuilder();
-                sanBuilder.AddDnsName(context.Identifier);
+                if (context.AuthorizationContext.Identifier.Type == IdentifierType.DnsName)
+                {
+                    sanBuilder.AddDnsName(context.Identifier);
+                }
+                else if(context.AuthorizationContext.Identifier.Type == IdentifierType.IpAddress)
+                {
+                    sanBuilder.AddIpAddress(IPAddress.Parse(context.Identifier));
+                }
+                else
+                {
+                    throw new InvalidOperationException($"Unsupported identifier type {context.AuthorizationContext.Identifier.Type}");
+                }
                 request.CertificateExtensions.Add(sanBuilder.Build());
 
                 _certificate = request.CreateSelfSigned(
