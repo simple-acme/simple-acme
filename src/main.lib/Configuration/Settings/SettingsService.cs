@@ -13,6 +13,7 @@ namespace PKISharp.WACS.Configuration.Settings
         private readonly MainArguments? _arguments;
         private readonly InheritSettings _globalSettings = new();
         private readonly InheritSettings _settings = new();
+        private PolicySettings _policies = new();
         public ISettings Current => _settings;
 
         public SettingsService(ILogService log, ArgumentsParser parser)
@@ -37,7 +38,9 @@ namespace PKISharp.WACS.Configuration.Settings
                 return;
             }
             _globalSettings = globalSettings;
-            _settings = globalSettings;
+            _policies = PolicySettings.Load();
+            _globalSettings = ApplyPolicies(globalSettings, _policies);
+            _settings = _globalSettings;
 
             Uri? defaultBaseUri;
             try
@@ -128,6 +131,7 @@ namespace PKISharp.WACS.Configuration.Settings
             {
                 settings = _globalSettings;
             }
+            settings.BaseUri = baseUri;
             var serverConfigPath = settings.Client.ConfigurationPath;
             var pathCompareMode =
                 OperatingSystem.IsWindows() ?
@@ -223,6 +227,20 @@ namespace PKISharp.WACS.Configuration.Settings
                 }
             }
             return settings;
+        }
+
+        private static InheritSettings ApplyPolicies(InheritSettings settings, PolicySettings policies)
+        {
+            var ret = settings;
+            if (policies.Machine != null)
+            {
+                ret = ret.MergeTyped(policies.Machine, ret.BaseUri);
+            }
+            if (policies.User != null)
+            {
+                ret = ret.MergeTyped(policies.User, ret.BaseUri);
+            }
+            return ret;
         }
 
         /// <summary>

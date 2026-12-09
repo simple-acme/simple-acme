@@ -110,6 +110,7 @@ namespace PKISharp.WACS.Host
                 yamlService.GeneratePluginsYaml();
                 yamlService.GenerateSettingsYaml();
                 yamlService.GenerateSettingsYaml2();
+                new PolicyTemplateService(logService).Generate();
                 return 0;
             }
 
