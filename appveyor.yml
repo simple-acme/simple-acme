@@ -1,6 +1,4 @@
 version: 2.4.2.{build}
-tags:
-    - /^v\d+\.\d+$/
 branches:
   only:
     - main
