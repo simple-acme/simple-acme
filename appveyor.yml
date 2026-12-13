@@ -1,11 +1,5 @@
 version: 2.4.2.{build}
-tags:
-    - /^v\d+\.\d+$/
-branches:
-  only:
-    - main
-    - /^v.*/
-image: Visual Studio 2022
+image: Visual Studio 2026
 platform: Any CPU
 shallow_clone: true
 clone_depth: 1
