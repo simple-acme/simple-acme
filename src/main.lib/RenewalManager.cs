@@ -395,22 +395,22 @@ namespace PKISharp.WACS
         {
             var options = new List<Choice<Func<Task<IEnumerable<Renewal>>>>>
             {
-                Choice.Create<Func<Task<IEnumerable<Renewal>>>>(
+                Choice.Create(
                     () => FilterRenewalsByFriendlyName(current),
                     "Filter by friendly name"),
-                Choice.Create<Func<Task<IEnumerable<Renewal>>>>(
+                Choice.Create(
                     () => Task.FromResult(current.Where(x => dueDate.IsDue(x))),
                     "Filter by due status (keep due)"),
-                Choice.Create<Func<Task<IEnumerable<Renewal>>>>(
+                Choice.Create(
                     () => Task.FromResult(current.Where(x => !dueDate.IsDue(x))),
                     "Filter by due status (remove due)"),
-                Choice.Create<Func<Task<IEnumerable<Renewal>>>>(
-                    () => Task.FromResult(current.Where(x => x.History.Last().Success != true)),
+                Choice.Create(
+                    () => Task.FromResult(current.Where(x => x.History.LastOrDefault()?.Success == false)),
                     "Filter by error status (keep errors)"),
-                Choice.Create<Func<Task<IEnumerable<Renewal>>>>(
-                    () => Task.FromResult(current.Where(x => x.History.Last().Success == true)),
+                Choice.Create(
+                    () => Task.FromResult(current.Where(x => x.History.LastOrDefault()?.Success != false)),
                     "Filter by error status (remove errors)"),
-                Choice.Create<Func<Task<IEnumerable<Renewal>>>>(
+                Choice.Create(
                     () => Task.FromResult(current),
                     "Cancel")
             };
