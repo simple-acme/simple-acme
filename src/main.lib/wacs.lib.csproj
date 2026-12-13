@@ -60,6 +60,7 @@
 
 	<ItemGroup>
   	<PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
+  	<PackageReference Include="System.Text.Json" Version="11.0.1" />
 		<ProjectReference Include="..\fluent-command-line-parser\FluentCommandLineParser\FluentCommandLineParser.csproj" />
 		<ProjectReference Include="..\main.lib.protection\wacs.lib.protection.csproj" />
 	</ItemGroup>
