@@ -9,7 +9,7 @@
 	<PropertyGroup Condition="'$(Configuration)'=='Debug' OR '$(Configuration)'=='DebugTrimmed'">
 		<WarningLevel>4</WarningLevel>
 	</PropertyGroup>
-	
+
 	<PropertyGroup Condition="'$(Configuration)'=='Debug'">
 		<DefineConstants>DEBUG;PLUGGABLE</DefineConstants>
 	</PropertyGroup>
@@ -22,16 +22,16 @@
 	<PropertyGroup Condition="'$(Configuration)'=='ReleaseTrimmed'">
 		<DefineConstants>RELEASE</DefineConstants>
 	</PropertyGroup>
-	
+
 	<PropertyGroup Condition="'$(Configuration)'=='DebugTrimmed' OR '$(Configuration)'=='ReleaseTrimmed'">
 		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
 	</PropertyGroup>
-	
+
 	<PropertyGroup>
 		<Nullable>enable</Nullable>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
-	
+
 	<ItemGroup>
 	  <None Include="Plugins\ValidationPlugins\Any\Script\ScriptDns.cs" />
 	</ItemGroup>
@@ -41,9 +41,9 @@
 		<PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
 		<PackageReference Include="DnsClient" Version="1.8.0" />
 		<PackageReference Include="MailKit" Version="5.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.FileExtensions" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.FileExtensions" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
 		<PackageReference Include="Microsoft.Web.Administration" Version="11.1.0" />
 		<PackageReference Include="MorseCode.ITask" Version="2.0.3" />
 		<PackageReference Include="Nager.PublicSuffix" Version="3.8.0" />

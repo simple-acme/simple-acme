@@ -276,9 +276,10 @@ namespace PKISharp.WACS.UnitTests.Tests.InstallationPluginTests
         private sealed class MockCertificateInfo(byte[] hash, IEnumerable<Identifier> sanNames) : ICertificateInfo
         {
             public PfxWrapper Collection => throw new NotImplementedException();
-            public X509Certificate Certificate => throw new NotImplementedException();
+            public X509Certificate Leaf => throw new NotImplementedException();
+            public IEnumerable<X509Certificate> Intermediates => [];
+            public X509Certificate? Root => null;
             public AsymmetricKeyParameter? PrivateKey => null;
-            public IEnumerable<X509Certificate> Chain => [];
             public DnsIdentifier? CommonName => sanNames.OfType<DnsIdentifier>().FirstOrDefault();
             public IEnumerable<Identifier> SanNames => sanNames;
             public string FriendlyName => "Mock";
