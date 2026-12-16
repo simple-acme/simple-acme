@@ -57,7 +57,15 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
                 var domain = domainParser.GetRegisterableDomain(record.Authority.Domain);
                 var recordName = RelativeRecordName(domain, record.Authority.Domain);
                 var client = await GetClient();
-                await client.DeleteRecord(domain, recordName, RecordType.TXT);
+                if (!await client.DeleteRecord(domain, recordName, RecordType.TXT, record.Value))
+                {
+                    _log.Warning(
+                        "Skipping deletion of {type} record {recordName} in {domain} because other records exist at this name. Please remove {value} manually.",
+                        RecordType.TXT,
+                        recordName,
+                        domain,
+                        record.Value);
+                }
             }
             catch (Exception ex)
             {

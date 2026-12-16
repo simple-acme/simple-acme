@@ -1,4 +1,4 @@
-﻿using DnsClient.Internal;
+﻿using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Net;
@@ -9,6 +9,20 @@ using System.Threading.Tasks;
 
 namespace PKISharp.WACS.Plugins.ValidationPlugins.Godaddy
 {
+    public class DnsRecord
+    {
+        [JsonProperty("type")]
+        public string? Type { get; set; }
+
+        [JsonProperty("name")]
+        public string? Name { get; set; }
+
+        [JsonProperty("data")]
+        public string? Data { get; set; }
+
+        [JsonProperty("ttl")]
+        public int Ttl { get; set; }
+    }
 
     public class DnsManagementClient
     {
@@ -29,14 +43,42 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Godaddy
             _client = client;
         }
 
+        public async Task<List<DnsRecord>> GetRecords(string domain, string identifier, RecordType type)
+        {
+            var typeTxt = type.ToString();
+            var buildApiUrl = $"v1/domains/{domain}/records/{typeTxt}/{identifier}";
+            var response = await _client.GetAsync(buildApiUrl);
+            if (response.StatusCode == HttpStatusCode.NoContent)
+            {
+                return [];
+            }
+            var content = await response.Content.ReadAsStringAsync();
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                return JsonConvert.DeserializeObject<List<DnsRecord>>(content) ?? [];
+            }
+            else
+            {
+                throw new Exception(content);
+            }
+        }
+
         public async Task CreateRecord(string domain, string identifier, RecordType type, string value)
         {
-            var putData = new List<object>() { new { ttl = 600, data = value } };
-            var serializedObject = Newtonsoft.Json.JsonConvert.SerializeObject(putData);
-            var typeTxt = type.ToString();
+            var patchData = new List<DnsRecord>()
+            {
+                new()
+                {
+                    Type = type.ToString(),
+                    Name = identifier,
+                    Data = value,
+                    Ttl = 600
+                }
+            };
+            var serializedObject = JsonConvert.SerializeObject(patchData);
             var httpContent = new StringContent(serializedObject, Encoding.UTF8, "application/json");
-            var buildApiUrl = $"v1/domains/{domain}/records/{typeTxt}/{identifier}";
-            var response = await _client.PutAsync(buildApiUrl, httpContent);
+            var buildApiUrl = $"v1/domains/{domain}/records";
+            var response = await _client.PatchAsync(buildApiUrl, httpContent);
             if (response.StatusCode == HttpStatusCode.OK || response.StatusCode == HttpStatusCode.NoContent)
             {
                 _ = await response.Content.ReadAsStringAsync();
@@ -46,17 +88,27 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Godaddy
                 var content = await response.Content.ReadAsStringAsync();
                 throw new Exception(content);
             }
-
         }
 
-        public async Task DeleteRecord(string domain, string identifier, RecordType type)
+        public async Task<bool> DeleteRecord(string domain, string identifier, RecordType type, string? value = null)
         {
+            var existing = await GetRecords(domain, identifier, type);
+            if (existing.Count == 0)
+            {
+                return true;
+            }
+            if (existing.Count > 1 || (value != null && !string.Equals(existing[0].Data, value, StringComparison.Ordinal)))
+            {
+                return false;
+            }
+
             var typeTxt = type.ToString();
             var buildApiUrl = $"v1/domains/{domain}/records/{typeTxt}/{identifier}";
             var response = await _client.DeleteAsync(buildApiUrl);
             if (response.StatusCode == HttpStatusCode.OK || response.StatusCode == HttpStatusCode.NoContent)
             {
                 _ = await response.Content.ReadAsStringAsync();
+                return true;
             }
             else
             {
