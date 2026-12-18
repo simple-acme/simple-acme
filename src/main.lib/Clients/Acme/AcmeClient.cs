@@ -197,38 +197,23 @@ namespace PKISharp.WACS.Clients.Acme
             => await _client.Retry(() => _client.GetOrderDetailsAsync(url), _log);
 
         /// <summary>
-        /// Helper function to check/refresh order state
+        /// Refresh the order while it remains in a transient state.
         /// </summary>
-        /// <param name="details"></param>
-        /// <param name="status"></param>
-        /// <param name="negate"></param>
-        /// <returns></returns>
-        private async Task WaitForOrderStatus(AcmeOrderDetails details, string status, bool negate = false)
+        private async Task<AcmeOrder> WaitWhileOrderStatus(string url, AcmeOrder order, string initial, string expected)
         {
-            if (details.OrderUrl == null)
+            for (var attempt = 1; attempt <= _settings.Acme.RetryCount; attempt++)
             {
-                throw new InvalidOperationException();
-            }
-
-            var tries = 0;
-            do
-            {
-                if (tries > 0)
+                _log.Debug("Waiting for order to get {expected} ({tries}/{count})", expected, attempt, _settings.Acme.RetryCount);
+                await Task.Delay(_settings.Acme.RetryInterval * 1000);
+                var acmeOrderDetails = await GetOrderDetails(url);
+                order = acmeOrderDetails.Payload;
+                if (order.Status != initial)
                 {
-                    if (tries > _settings.Acme.RetryCount)
-                    {
-                        break;
-                    }
-                    _log.Debug($"Waiting for order to get {(negate ? "NOT " : "")}{{ready}} ({{tries}}/{{count}})", status, tries, _settings.Acme.RetryCount);
-                    await Task.Delay(_settings.Acme.RetryInterval * 1000);
-                    var update = await GetOrderDetails(details.OrderUrl);
-                    details.Payload = update.Payload;
+                    // Status changed to something other than the initial state, so we can stop waiting.
+                    break;
                 }
-                tries += 1;
-            } while (
-                (negate && details.Payload.Status == status) ||
-                (!negate && details.Payload.Status != status)
-            );
+            }
+            return order;
         }
 
         /// <summary>
@@ -248,28 +233,59 @@ namespace PKISharp.WACS.Clients.Acme
             await _client.Retry(() => _client.DeactivateAccountAsync(), _log);
 
         /// <summary>
-        /// https://tools.ietf.org/html/draft-ietf-acme-acme-12#section-7.1.3
+        /// Finalize an authorized order as described in RFC 8555 section 7.4.
         /// </summary>
         /// <param name="details"></param>
         /// <param name="csr"></param>
         /// <returns></returns>
         internal async Task<AcmeOrderDetails> SubmitCsr(AcmeOrderDetails details, byte[] csr)
         {
-            // First wait for the order to get "ready", meaning that all validations
-            // are complete. The program makes sure this is the case at the level of 
-            // individual authorizations, but the server might need some extra time to
-            // propagate this status at the order level.
-            await WaitForOrderStatus(details, OrderReady);
-            if (details.Payload.Status == OrderReady)
+            var url = details.OrderUrl ?? throw new InvalidOperationException("Missing order URL");
+          
+            // The authorizations are complete. Some servers need another order
+            // refresh before they are ready to accept the CSR.
+            if (details.Payload.Status == OrderPending && string.IsNullOrEmpty(details.Payload.Finalize))
             {
-                if (string.IsNullOrEmpty(details.Payload.Finalize))
-                {
-                    throw new Exception("Missing Finalize url");
-                }
-                details = await _client.Retry(() => _client.FinalizeOrderAsync(details, csr), _log);
-                await WaitForOrderStatus(details, OrderProcessing, true);
+                details.Payload = await WaitWhileOrderStatus(url, details.Payload, initial: OrderPending, expected: OrderReady);
             }
+            try
+            {
+                details.Payload = await Finalize(details, csr);
+            }
+            catch (AcmeProtocolException ex) when (ex.ProblemType == ProblemType.OrderNotReady)
+            {
+                var newDetails = await GetOrderDetails(url);
+                details.Payload = newDetails.Payload;
+                if (details.Payload.Status == OrderPending)
+                {
+                    details.Payload = await WaitWhileOrderStatus(url, details.Payload, initial: OrderPending, expected: OrderReady);
+                }
+                if (details.Payload.Status == OrderReady)
+                {
+                    details.Payload = await Finalize(details, csr);
+                }
+            }
+
+            // Wait for processing
+            if (details.Payload.Status == OrderProcessing)
+            {
+                details.Payload = await WaitWhileOrderStatus(url, details.Payload, initial: OrderProcessing, expected: OrderValid);
+            }   
             return details;
+        }
+
+        /// <summary>
+        /// Actually submit the finalize call
+        /// </summary>
+        /// <param name="details"></param>
+        /// <param name="csr"></param>
+        /// <returns></returns>
+        /// <exception cref="InvalidOperationException"></exception>
+        private async Task<AcmeOrder> Finalize(AcmeOrderDetails details, byte[] csr)
+        {
+            _log.Verbose("Submitting CSR");
+            var newDetails = await _client.Retry(() => _client.FinalizeOrderAsync(details, csr), _log);
+            return newDetails.Payload;
         }
 
         /// <summary>

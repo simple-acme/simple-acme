@@ -2,6 +2,7 @@
 using ACMESharp.Protocol;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Pkcs;
+using Org.BouncyCastle.X509;
 using PKISharp.WACS.Clients.Acme;
 using PKISharp.WACS.DomainObjects;
 using PKISharp.WACS.Extensions;
@@ -69,16 +70,14 @@ namespace PKISharp.WACS.Services
             {
                 throw new InvalidOperationException("No CsrBytes found");
             }
-            await cacheService.StoreCsr(order, PemService.GetPem("CERTIFICATE REQUEST", order.Target.CsrBytes.ToArray()));
+            var csrBytes = order.Target.CsrBytes.ToArray();
+            await cacheService.StoreCsr(order, PemService.GetPem("CERTIFICATE REQUEST", csrBytes));
 
             // Check order status
             if (order.Details.Payload.Status != AcmeClient.OrderValid)
             {
-                // Finish the order by sending the CSR to 
-                // the server, which can then generate the
-                // certificate.
-                log.Verbose("Submitting CSR");
-                order.Details = await client.SubmitCsr(order.Details, order.Target.CsrBytes.ToArray());
+                // Finish the order by sending the CSR to the server, which can then generate the certificate.
+                order.Details = await client.SubmitCsr(order.Details, csrBytes);
                 if (order.Details.Payload.Status != AcmeClient.OrderValid)
                 {
                     log.Error("Unexpected order status {status}", order.Details.Payload.Status);
@@ -109,6 +108,7 @@ namespace PKISharp.WACS.Services
         /// </summary>
         /// <param name="order"></param>
         /// <param name="friendlyName"></param>
+        /// <param name="publicKey"></param>
         /// <param name="pk"></param>
         /// <returns></returns>
         /// <exception cref="Exception"></exception>
@@ -163,6 +163,10 @@ namespace PKISharp.WACS.Services
         {
             var storeWithoutKey = ParseData(bytes, friendlyName);
             var infoWithoutKey = new CertificateInfo(storeWithoutKey);
+            if (infoWithoutKey.Leaf.NotAfter <= DateTime.UtcNow)
+            {
+                throw new InvalidOperationException("The downloaded certificate has expired.");
+            }
             if (pk != null)
             {
                 var storeWithKey = ParseData(bytes, friendlyName, pk);
