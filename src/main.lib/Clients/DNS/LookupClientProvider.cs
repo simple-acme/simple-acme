@@ -1,4 +1,5 @@
 ﻿using DnsClient;
+using PKISharp.WACS.Extensions;
 using PKISharp.WACS.Services;
 using System;
 using System.Collections.Concurrent;
@@ -112,8 +113,16 @@ namespace PKISharp.WACS.Clients.DNS
                 }
                 if (cname != null)
                 {
-                    _log.Verbose("Following CNAME from {domainName} to {cname}", domainName, cname);
-                    return await GetAuthority(cname, true, result);
+                    if (!ExternalValue.IsDnsName(cname))
+                    {
+                        _log.Warning("CNAME for {domainName} does not point to a valid DNS name (found: {cname})", domainName, cname);
+                        return result;
+                    }
+                    else
+                    {
+                        _log.Verbose("Following CNAME from {domainName} to {cname}", domainName, cname);
+                        return await GetAuthority(cname, true, result);
+                    }
                 }
             }
             return result;

@@ -1,5 +1,6 @@
 ﻿using DnsClient;
 using DnsClient.Protocol;
+using PKISharp.WACS.Extensions;
 using PKISharp.WACS.Services;
 using System;
 using System.Collections.Generic;
@@ -174,6 +175,12 @@ namespace PKISharp.WACS.Clients.DNS
                 var idn = new IdnMapping();
                 canonicalName = canonicalName.ToLowerInvariant().Trim().TrimEnd('.');
                 canonicalName = idn.GetAscii(canonicalName);
+                // Only accept targets that are regular DNS names.
+                if (!ExternalValue.IsDnsName(canonicalName))
+                {
+                    _log.Warning($"CNAME for {host} at {IpAddress} does not point to a valid DNS name (found: {canonicalName}).");
+                    return null;
+                }
                 return canonicalName;
             }
             return null;
