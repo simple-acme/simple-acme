@@ -254,14 +254,16 @@ namespace PKISharp.WACS.Clients.Acme
             }
             catch (AcmeProtocolException ex) when (ex.ProblemType == ProblemType.OrderNotReady)
             {
-
                 var newDetails = await GetOrderDetails(url);
                 details.Payload = newDetails.Payload;
                 if (details.Payload.Status == OrderPending)
                 {
                     details.Payload = await WaitWhileOrderStatus(url, details.Payload, initial: OrderPending, expected: OrderReady);
                 }
-                details.Payload = await Finalize(details, csr);
+                if (details.Payload.Status == OrderReady)
+                {
+                    details.Payload = await Finalize(details, csr);
+                }
             }
 
             // Wait for processing

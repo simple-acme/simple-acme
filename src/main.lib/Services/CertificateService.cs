@@ -87,9 +87,7 @@ namespace PKISharp.WACS.Services
 
             // Download the certificate from the server
             log.Information("Downloading certificate {friendlyName}", friendlyNameIntermediate);
-            var parsedCsr = new Pkcs10CertificationRequest(csrBytes);
-            var publicKey = SubjectPublicKeyInfoFactory.CreateSubjectPublicKeyInfo(parsedCsr.GetPublicKey()).GetDerEncoded();
-            var selected = await DownloadCertificate(order.Details, friendlyName, publicKey, order.Target.PrivateKey);
+            var selected = await DownloadCertificate(order.Details, friendlyName, order.Target.PrivateKey);
 
             // Update LastFriendlyName so that the user sees
             // the most recently issued friendlyName in
@@ -114,7 +112,7 @@ namespace PKISharp.WACS.Services
         /// <param name="pk"></param>
         /// <returns></returns>
         /// <exception cref="Exception"></exception>
-        private async Task<CertificateOption> DownloadCertificate(AcmeOrderDetails order, string friendlyName, byte[] publicKey, AsymmetricKeyParameter? pk)
+        private async Task<CertificateOption> DownloadCertificate(AcmeOrderDetails order, string friendlyName, AsymmetricKeyParameter? pk)
         {
             AcmeCertificate? certInfo;
             try
@@ -131,7 +129,7 @@ namespace PKISharp.WACS.Services
             }          
             var alternatives = new List<CertificateOption>
             {
-                CreateAlternative(certInfo.Certificate, friendlyName, publicKey, pk)
+                CreateAlternative(certInfo.Certificate, friendlyName, pk)
             };
          
             if (certInfo.Links != null)
@@ -143,7 +141,7 @@ namespace PKISharp.WACS.Services
                     {
                         log.Verbose("Process alternative certificate {n}", alts.IndexOf(alt) + 1);
                         var altCertRaw = await client.GetCertificate(alt);
-                        alternatives.Add(CreateAlternative(altCertRaw, friendlyName, publicKey, pk));
+                        alternatives.Add(CreateAlternative(altCertRaw, friendlyName, pk));
                     }
                     catch (Exception ex)
                     {
@@ -159,18 +157,12 @@ namespace PKISharp.WACS.Services
         /// </summary>
         /// <param name="bytes"></param>
         /// <param name="friendlyName"></param>
-        /// <param name="publicKey"></param>
         /// <param name="pk"></param>
         /// <returns></returns>
-        private CertificateOption CreateAlternative(byte[] bytes, string friendlyName, byte[] publicKey, AsymmetricKeyParameter? pk)
+        private CertificateOption CreateAlternative(byte[] bytes, string friendlyName, AsymmetricKeyParameter? pk)
         {
             var storeWithoutKey = ParseData(bytes, friendlyName);
             var infoWithoutKey = new CertificateInfo(storeWithoutKey);
-            var leafKey = SubjectPublicKeyInfoFactory.CreateSubjectPublicKeyInfo(infoWithoutKey.Leaf.GetPublicKey()).GetDerEncoded();
-            if (!leafKey.AsSpan().SequenceEqual(publicKey))
-            {
-                throw new InvalidOperationException("The downloaded certificate's public key does not match the CSR.");
-            }
             if (infoWithoutKey.Leaf.NotAfter <= DateTime.UtcNow)
             {
                 throw new InvalidOperationException("The downloaded certificate has expired.");
