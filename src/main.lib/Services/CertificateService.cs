@@ -76,9 +76,7 @@ namespace PKISharp.WACS.Services
             // Check order status
             if (order.Details.Payload.Status != AcmeClient.OrderValid)
             {
-                // Finish the order by sending the CSR to 
-                // the server, which can then generate the
-                // certificate.
+                // Finish the order by sending the CSR to the server, which can then generate the certificate.
                 order.Details = await client.SubmitCsr(order.Details, csrBytes);
                 if (order.Details.Payload.Status != AcmeClient.OrderValid)
                 {

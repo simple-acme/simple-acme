@@ -199,15 +199,21 @@ namespace PKISharp.WACS.Clients.Acme
         /// <summary>
         /// Refresh the order while it remains in a transient state.
         /// </summary>
-        private async Task WaitWhileOrderStatus(AcmeOrderDetails details, string status, string expected)
+        private async Task<AcmeOrder> WaitWhileOrderStatus(string url, AcmeOrder order, string initial, string expected)
         {
-            for (var attempt = 1; attempt <= _settings.Acme.RetryCount && details.Payload.Status == status; attempt++)
+            for (var attempt = 1; attempt <= _settings.Acme.RetryCount; attempt++)
             {
-                var url = details.OrderUrl ?? throw new InvalidOperationException("Missing order URL");
-                _log.Debug("Waiting for order to get {status} ({tries}/{count})", expected, attempt, _settings.Acme.RetryCount);
+                _log.Debug("Waiting for order to get {expected} ({tries}/{count})", expected, attempt, _settings.Acme.RetryCount);
                 await Task.Delay(_settings.Acme.RetryInterval * 1000);
-                details.Payload = (await GetOrderDetails(url)).Payload;
+                var acmeOrderDetails = await GetOrderDetails(url);
+                order = acmeOrderDetails.Payload;
+                if (order.Status != initial)
+                {
+                    // Status changed to something other than the initial state, so we can stop waiting.
+                    break;
+                }
             }
+            return order;
         }
 
         /// <summary>
@@ -234,41 +240,50 @@ namespace PKISharp.WACS.Clients.Acme
         /// <returns></returns>
         internal async Task<AcmeOrderDetails> SubmitCsr(AcmeOrderDetails details, byte[] csr)
         {
+            var url = details.OrderUrl ?? throw new InvalidOperationException("Missing order URL");
+          
             // The authorizations are complete. Some servers need another order
             // refresh before they are ready to accept the CSR.
             if (details.Payload.Status == OrderPending && string.IsNullOrEmpty(details.Payload.Finalize))
             {
-                await WaitWhileOrderStatus(details, OrderPending, OrderReady);
+                details.Payload = await WaitWhileOrderStatus(url, details.Payload, initial: OrderPending, expected: OrderReady);
             }
-            if (details.Payload.Status is OrderPending or OrderReady)
+            try
             {
-                try
-                {
-                    details = await FinalizeWithCsr();
-                }
-                catch (AcmeProtocolException ex) when (ex.ProblemTypeRaw == Problem.StandardProblemTypeNamespace + "orderNotReady")
-                {
-                    var url = details.OrderUrl ?? throw new InvalidOperationException("Missing order URL");
-                    details = await GetOrderDetails(url);
-                    await WaitWhileOrderStatus(details, OrderPending, OrderReady);
-                    if (details.Payload.Status == OrderReady)
-                    {
-                        details = await FinalizeWithCsr();
-                    }
-                }
+                details.Payload = await Finalize(details, csr);
             }
-            await WaitWhileOrderStatus(details, OrderProcessing, "NOT processing");
-            return details;
+            catch (AcmeProtocolException ex) when (ex.ProblemType == ProblemType.OrderNotReady)
+            {
 
-            Task<AcmeOrderDetails> FinalizeWithCsr()
-            {
-                if (string.IsNullOrEmpty(details.Payload.Finalize))
+                var newDetails = await GetOrderDetails(url);
+                details.Payload = newDetails.Payload;
+                if (details.Payload.Status == OrderPending)
                 {
-                    throw new InvalidOperationException("Missing finalize URL");
+                    details.Payload = await WaitWhileOrderStatus(url, details.Payload, initial: OrderPending, expected: OrderReady);
                 }
-                _log.Verbose("Submitting CSR");
-                return _client.Retry(() => _client.FinalizeOrderAsync(details, csr), _log);
+                details.Payload = await Finalize(details, csr);
             }
+
+            // Wait for processing
+            if (details.Payload.Status == OrderProcessing)
+            {
+                details.Payload = await WaitWhileOrderStatus(url, details.Payload, initial: OrderProcessing, expected: OrderValid);
+            }   
+            return details;
+        }
+
+        /// <summary>
+        /// Actually submit the finalize call
+        /// </summary>
+        /// <param name="details"></param>
+        /// <param name="csr"></param>
+        /// <returns></returns>
+        /// <exception cref="InvalidOperationException"></exception>
+        private async Task<AcmeOrder> Finalize(AcmeOrderDetails details, byte[] csr)
+        {
+            _log.Verbose("Submitting CSR");
+            var newDetails = await _client.Retry(() => _client.FinalizeOrderAsync(details, csr), _log);
+            return newDetails.Payload;
         }
 
         /// <summary>
