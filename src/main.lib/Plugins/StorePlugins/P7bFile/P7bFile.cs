@@ -54,7 +54,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
             }
         }
 
-        private string PathForIdentifier(string identifier) => Path.Combine(_path, $"{identifier.Replace("*", "_")}.p7b");
+        private string PathForIdentifier(string identifier) => Path.Combine(_path, $"{identifier.CleanPath()}.p7b");
 
         /// <summary>
         /// Save P7B file

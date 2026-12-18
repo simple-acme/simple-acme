@@ -81,7 +81,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                         input.SanNames.OfType<DnsIdentifier>().FirstOrDefault()?.Host.Punycode ?? 
                         input.SanNames.First().Value :
                         friendlyNameInfo.GetIntermediate(_name);
-                name = name.Replace("*", "_");
+                name = name.CleanPath();
 
                 // Base certificate
                 var certificateExport = input.Leaf.GetEncoded();

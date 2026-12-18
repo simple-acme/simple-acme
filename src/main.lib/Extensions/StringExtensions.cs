@@ -46,7 +46,14 @@ namespace PKISharp.WACS.Extensions
             {
                 return null;
             }
-            return Path.GetInvalidFileNameChars().Aggregate(fileName, (current, c) => current.Replace(c.ToString(), string.Empty));
+            // Useful for handling of wildcard certificates
+            fileName = fileName.Replace("*", "_");
+            fileName = Path.GetInvalidFileNameChars().Aggregate(fileName, (current, c) => current.Replace(c.ToString(), string.Empty));
+            if (fileName.Length == 0 || fileName.All(c => c == '.'))
+            {
+                throw new InvalidOperationException($"Unable to derive a valid file name");
+            }
+            return fileName;
         }
 
         /// <summary>

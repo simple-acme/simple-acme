@@ -134,6 +134,12 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Http
         /// <param name="fileContents">the contents of the file to write</param>
         private async Task WriteAuthorizationFile(Http01ChallengeValidationDetails challenge)
         {
+            // The resource name has to be a token as defined by RFC 8555.
+            if (!AuthorizationDecoder.IsAcmeToken(challenge.HttpResourceName))
+            {
+                throw new InvalidOperationException("The challenge resource name is not a valid token");
+            }
+
             // Create full path from the base path
             var path = CreatePath(challenge.HttpResourceName);
             await WriteFile(path, challenge.HttpResourceValue);

@@ -63,7 +63,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
             }
         }
 
-        private string PathForIdentifier(DnsIdentifier identifier) => Path.Combine(_path, $"{identifier.Host.Unicode.Replace("*", "_")}.pfx");
+        private string PathForIdentifier(DnsIdentifier identifier) => Path.Combine(_path, $"{identifier.Host.Unicode.CleanPath()}.pfx");
 
         public async Task<StoreInfo?> Save(ICertificateInfo input, IFriendlyNameInfo friendlyNameInfo)
         {
