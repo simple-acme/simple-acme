@@ -52,14 +52,14 @@
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
 		<PackageReference Include="Serilog.Sinks.EventLog" Version="4.0.0" />
 		<PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
-		<PackageReference Include="System.Configuration.ConfigurationManager" Version="11.0.0" />
+		<PackageReference Include="System.Configuration.ConfigurationManager" Version="11.0.1" />
 		<PackageReference Include="System.Net.Http.WinHttpHandler" Version="11.0.1" />
-		<PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
+		<PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
 		<PackageReference Include="TaskScheduler" Version="2.12.2" />
 	</ItemGroup>
 
 	<ItemGroup>
-  	<PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
+  	<PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
 		<ProjectReference Include="..\fluent-command-line-parser\FluentCommandLineParser\FluentCommandLineParser.csproj" />
 		<ProjectReference Include="..\main.lib.protection\wacs.lib.protection.csproj" />
 	</ItemGroup>
