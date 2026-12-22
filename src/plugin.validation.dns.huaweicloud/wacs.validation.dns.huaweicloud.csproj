@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <PackageReference Include="HuaweiCloud.SDK.Dns" Version="3.1.216" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup>
