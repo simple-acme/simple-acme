@@ -165,8 +165,8 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
             {
                 try
                 {
+                    _log.Information("[{identifier}] Cleaning up DNS record {value}", record.Context.Label, record.Value);
                     await DeleteRecord(record);
-                    _log.Information("[{identifier}] Record {value} deleted", record.Context.Label, record.Value);
                 }
                 catch (Exception ex)
                 {
@@ -175,7 +175,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
             }
             await Finalize();
             _recordsCreated.Clear();
-            _log.Debug("DNS records cleaned up");
+            _log.Debug("Finished DNS record cleanup");
         }
 
         /// <summary>

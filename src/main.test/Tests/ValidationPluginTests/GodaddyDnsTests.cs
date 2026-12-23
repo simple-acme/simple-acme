@@ -1,3 +1,4 @@
+using ACMESharp.Protocol.Resources;
 using Autofac;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Newtonsoft.Json;
@@ -5,6 +6,13 @@ using Newtonsoft.Json.Linq;
 using PKISharp.WACS.Clients.DNS;
 using PKISharp.WACS.Configuration.Settings;
 using PKISharp.WACS.Configuration.Settings.Types;
+using PKISharp.WACS.Context;
+using PKISharp.WACS.DomainObjects;
+using PKISharp.WACS.DomainObjects.Identifiers;
+using PKISharp.WACS.Plugins.Base;
+using PKISharp.WACS.Plugins.Base.Capabilities;
+using PKISharp.WACS.Plugins.Base.Options;
+using PKISharp.WACS.Plugins.Interfaces;
 using PKISharp.WACS.Plugins.ValidationPlugins;
 using PKISharp.WACS.Services;
 using PKISharp.WACS.Services.Encryption;
@@ -26,6 +34,34 @@ namespace PKISharp.WACS.UnitTests.Tests.ValidationPluginTests
     public class GodaddyDnsTests
     {
         private const string ZonePath = "/v3/domains/zones/example.com/dns-records";
+
+        [TestMethod]
+        public async Task CleanupDoesNotReportDeletionWhenClassicModeSkipsSharedTxtRecords()
+        {
+            const string name = "_acme-challenge";
+            using var context = await GodaddyTestContext.CreateAsync(new FakeRecord("TXT", name, "keep", 600));
+            var target = new Target(new DnsIdentifier("example.com"));
+            var options = new GodaddyOptions();
+            var plugin = new PluginService(context.Log, new MockAssemblyService(context.Log)).GetPlugin(options);
+            var backend = new PluginBackend<IValidationPlugin, IValidationPluginCapability, ValidationPluginOptions>(
+                plugin, context.Validation, new DnsValidationCapability(target), options);
+            using var scope = context.Container.BeginLifetimeScope(builder => builder.RegisterInstance(backend));
+            var order = new OrderContext(scope, new Order(new Renewal(), target), default);
+            var authorization = new AcmeAuthorization { Identifier = new() { Type = "dns", Value = "example.com" } };
+            var parameters = new ValidationContextParameters(new(order, authorization, ""), target.Parts.Single(), options, plugin);
+            await context.Validation.PrepareChallenge(new ValidationContext(scope, parameters), new()
+            {
+                DnsRecordName = $"{name}.example.com",
+                DnsRecordValue = "challenge-token"
+            });
+
+            await context.Validation.CleanUp();
+
+            Assert.AreEqual(2, context.Handler.GetRecords("TXT", name).Count);
+            Assert.IsFalse(context.Handler.Requests.Any(r => r.Method == HttpMethod.Delete));
+            Assert.IsTrue(context.Log.WarningMessages.Any(m => m.Contains("Skipping deletion")));
+            Assert.IsFalse(context.Log.InfoMessages.Any(m => m.Contains("deleted")));
+        }
 
         [TestMethod]
         public async Task PatDeletesOnlyItsOwnRecordsEvenWhenChallengesShareAName()
@@ -206,14 +242,14 @@ namespace PKISharp.WACS.UnitTests.Tests.ValidationPluginTests
 
         private sealed class GodaddyTestContext : IDisposable
         {
-            private readonly IContainer _container;
+            public IContainer Container { get; }
             public Mock.Services.LogService Log { get; }
             public FakeGodaddyHandler Handler { get; }
             public GodaddyDnsValidation Validation { get; }
 
             private GodaddyTestContext(IContainer container, Mock.Services.LogService log, FakeGodaddyHandler handler, GodaddyDnsValidation validation)
             {
-                _container = container;
+                Container = container;
                 Log = log;
                 Handler = handler;
                 Validation = validation;
@@ -230,7 +266,8 @@ namespace PKISharp.WACS.UnitTests.Tests.ValidationPluginTests
                 var proxy = new TestProxyService(handler);
                 var settings = new MockSettingsService(new Settings
                 {
-                    Acme = new AcmeSettings { PublicSuffixListUri = null }
+                    Acme = new AcmeSettings { PublicSuffixListUri = null },
+                    Validation = new() { Dns = new() { TryAuthoritativeServers = false, Substitution = new() { Enabled = false } } }
                 });
                 var domainParser = new DomainParseService(new Mock.Services.LogService(), new Mock.Services.ProxyService(), settings);
                 await domainParser.Initialize();
@@ -246,7 +283,8 @@ namespace PKISharp.WACS.UnitTests.Tests.ValidationPluginTests
                 var container = builder.Build();
                 var input = new Mock.Services.InputService([]);
                 var ssm = new SecretServiceManager(container, input, new PluginService(log, new MockAssemblyService(log)), log);
-                var validation = new GodaddyDnsValidation(null!, log, settings, domainParser, options, ssm, proxy);
+                var dns = new LookupClientProvider(domainParser, log, settings);
+                var validation = new GodaddyDnsValidation(dns, log, settings, domainParser, options, ssm, proxy);
 
                 return new GodaddyTestContext(container, log, handler, validation);
             }
@@ -258,7 +296,7 @@ namespace PKISharp.WACS.UnitTests.Tests.ValidationPluginTests
             {
                 Validation.Dispose();
                 Handler.Dispose();
-                _container.Dispose();
+                Container.Dispose();
             }
         }
 
