@@ -1,4 +1,5 @@
 ﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Net;
@@ -28,10 +29,15 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Godaddy
     {
         private readonly HttpClient _client;
 
-        public DnsManagementClient(string apiKey, string apiSecret, HttpClient client)
+        private DnsManagementClient(HttpClient client)
         {
             client.BaseAddress = new Uri("https://api.godaddy.com/");
             client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            _client = client;
+        }
+
+        public DnsManagementClient(string apiKey, string apiSecret, HttpClient client) : this(client)
+        {
             if (!string.IsNullOrWhiteSpace(apiSecret))
             {
                 client.DefaultRequestHeaders.Add("Authorization", $"sso-key {apiKey}:{apiSecret}");
@@ -40,7 +46,38 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Godaddy
             {
                 client.DefaultRequestHeaders.Add("Authorization", $"sso-key {apiKey}");
             }
-            _client = client;
+        }
+
+        internal DnsManagementClient(string pat, HttpClient client) : this(client)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(pat);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", pat);
+        }
+
+        private static string RecordsUrl(string domain) => $"v3/domains/zones/{domain}/dns-records";
+
+        internal async Task<string> CreateTxtRecord(string domain, string name, string value)
+        {
+            var record = new DnsRecord { Type = "TXT", Name = name, Data = value, Ttl = 600 };
+            using var content = new StringContent(JsonConvert.SerializeObject(record), Encoding.UTF8, "application/json");
+            using var response = await _client.PostAsync(RecordsUrl(domain), content);
+            response.EnsureSuccessStatusCode();
+            var created = JObject.Parse(await response.Content.ReadAsStringAsync());
+            var id = (string?)created["recordId"];
+            if (string.IsNullOrWhiteSpace(id) || id is "." or "..")
+            {
+                throw new InvalidOperationException("GoDaddy returned no usable record ID. Check for a leftover TXT record before retrying.");
+            }
+            return id;
+        }
+
+        internal async Task DeleteRecordById(string domain, string id)
+        {
+            using var response = await _client.DeleteAsync($"{RecordsUrl(domain)}/{Uri.EscapeDataString(id)}");
+            if (response.StatusCode != HttpStatusCode.NotFound)
+            {
+                response.EnsureSuccessStatusCode();
+            }
         }
 
         public async Task<List<DnsRecord>> GetRecords(string domain, string identifier, RecordType type)

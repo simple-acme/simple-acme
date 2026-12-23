@@ -12,6 +12,8 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
 
     internal class GodaddyOptions : ValidationPluginOptions
     {
+        public ProtectedString? Pat { get; set; }
+
         [JsonPropertyName("SecretSafe")]
         public ProtectedString? ApiKey { get; set; }
         public ProtectedString? ApiSecret { get; set; }
