@@ -319,6 +319,7 @@ namespace PKISharp.WACS.Services
         internal void GenerateSettingsYaml2()
         {
             var metaBuilder = new StringBuilder();
+            var seen = new HashSet<string>();
             foreach (var member in typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 var meta = member.GetCustomAttribute<SettingsValueAttribute>();
@@ -326,14 +327,29 @@ namespace PKISharp.WACS.Services
                 {
                     continue;
                 }
-                metaBuilder.AppendLine($"{member.Name.ToLowerInvariant()}:");
-                GenerateSettingsYamlForType2(member.PropertyType, member.Name, metaBuilder);
+                var label = GetUniqueLabel(member.Name, seen);
+                metaBuilder.AppendLine($"{label}:");
+                GenerateSettingsYamlForType2(member.PropertyType, member.Name, metaBuilder, seen);
             }
             File.WriteAllText("settings2.yml", metaBuilder.ToString());
             log.Debug("YAML written to {0}", new FileInfo("settings2.yml").FullName);
         }
 
-        internal static void GenerateSettingsYamlForType2(Type t, string prefix, StringBuilder x)
+        private static string GetUniqueLabel(string name, HashSet<string> seen)
+        {
+            var baseLabel = name.ToLowerInvariant();
+            var label = baseLabel;
+            var index = 2;
+            while (seen.Contains(label))
+            {
+                label = $"{baseLabel}{index}";
+                index++;
+            }
+            seen.Add(label);
+            return label;
+        }
+
+        internal static void GenerateSettingsYamlForType2(Type t, string prefix, StringBuilder x, HashSet<string> seen)
         {
             IEnumerable<PropertyInfo> properties = [];
 #if PLUGGABLE
@@ -350,9 +366,10 @@ namespace PKISharp.WACS.Services
                 {
                     if (meta?.Split == true)
                     {
-                        x.AppendLine($"{member.Name.ToLowerInvariant()}:");
+                        var label = GetUniqueLabel(member.Name, seen);
+                        x.AppendLine($"{label}:");
                     }
-                    GenerateSettingsYamlForType2(member.PropertyType, $"{prefix}.{member.Name}", x);
+                    GenerateSettingsYamlForType2(member.PropertyType, $"{prefix}.{member.Name}", x, seen);
                 }
                 else
                 {
