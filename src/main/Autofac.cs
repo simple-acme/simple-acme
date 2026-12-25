@@ -8,6 +8,7 @@ using PKISharp.WACS.Clients.IIS;
 using PKISharp.WACS.Configuration;
 using PKISharp.WACS.Configuration.Arguments;
 using PKISharp.WACS.Configuration.Settings;
+using PKISharp.WACS.Configuration.Settings.FileSystem;
 using PKISharp.WACS.Plugins.Resolvers;
 using PKISharp.WACS.Plugins.ValidationPlugins.Http;
 using PKISharp.WACS.Services;
@@ -32,6 +33,16 @@ namespace PKISharp.WACS.Host
             _ = builder.RegisterType<ExtendedAssemblyService>().As<AssemblyService>().SingleInstance();
             _ = builder.RegisterType<PluginService>().SingleInstance().As<IPluginService>();
             _ = builder.RegisterType<ArgumentsParser>().WithParameter(new TypedParameter(typeof(string[]), args)).SingleInstance();
+            _ = builder.RegisterType<FolderHelpers>().SingleInstance();
+            _ = builder.RegisterType<AdminService>().SingleInstance();
+            if (OperatingSystem.IsWindows())
+            {
+                _ = builder.RegisterType<FolderTrustHelperWindows>().As<IFolderHelperTools>().SingleInstance();
+            }
+            else if (OperatingSystem.IsLinux())
+            {
+                _ = builder.RegisterType<FolderTrustHelperLinux>().As<IFolderHelperTools>().SingleInstance();
+            }
             _ = builder.RegisterType<SettingsService>().SingleInstance();
             var plugin = builder.Build();
 
@@ -51,7 +62,6 @@ namespace PKISharp.WACS.Host
                 WacsJson.Configure(builder);
 
                 // Single instance types
-                _ = builder.RegisterType<AdminService>().SingleInstance();
                 _ = builder.RegisterType<YamlService>().SingleInstance().As<YamlService>().As<HelpService>();
                 _ = builder.RegisterType<UserRoleService>().As<IUserRoleService>().SingleInstance();
                 _ = builder.RegisterType<ValidationOptionsService>().As<IValidationOptionsService>().As<ValidationOptionsService>().SingleInstance();

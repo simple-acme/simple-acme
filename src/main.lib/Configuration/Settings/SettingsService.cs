@@ -2,6 +2,7 @@
 using PKISharp.WACS.Services;
 using System;
 using System.IO;
+using static PKISharp.WACS.Configuration.Settings.FolderHelpers;
 
 namespace PKISharp.WACS.Configuration.Settings
 {
@@ -9,16 +10,16 @@ namespace PKISharp.WACS.Configuration.Settings
     {
         private const string _fileName = "settings.json";
         private readonly ILogService _log;
-        private readonly FolderHelpers _folderHelpers;
         private readonly MainArguments? _arguments;
         private readonly InheritSettings _globalSettings = new();
         private readonly InheritSettings _settings = new();
         public ISettings Current => _settings;
+        public readonly FolderHelpers _folderHelpers;
 
-        public SettingsService(ILogService log, ArgumentsParser parser)
+        public SettingsService(ILogService log, ArgumentsParser parser, FolderHelpers folderHelpers)
         {
             _log = log;
-            _folderHelpers = new FolderHelpers(log);
+            _folderHelpers = folderHelpers;
 
             if (!parser.ValidateMain())
             {
@@ -96,7 +97,12 @@ namespace PKISharp.WACS.Configuration.Settings
             }
             try
             {
-                _folderHelpers.EnsureFolderExists(ret.Client.ConfigRoot, "global configuration", true);
+                _folderHelpers.EnsureFolderExists(
+                    ret.Client.ConfigRoot, 
+                    "global configuration", 
+                    ret.Security.StrictFolderAccessChecks ? 
+                        VerificationLevel.Strict : 
+                        VerificationLevel.Basic);
             }
             catch (Exception ex)
             {
@@ -117,25 +123,32 @@ namespace PKISharp.WACS.Configuration.Settings
         /// <returns></returns>
         private InheritSettings ForBaseUri(Uri baseUri)
         {
+            var baseLevel = _globalSettings.Security.StrictFolderAccessChecks ? 
+                VerificationLevel.Strict : 
+                VerificationLevel.Basic;
             _log.Verbose("Loading settings for {baseUri}", baseUri);
             _globalSettings.BaseUri = baseUri;
             var settings = LoadServerSettings(_globalSettings);
             if (settings != null)
             {
-                _folderHelpers.EnsureFolderExists(settings.Client.ConfigRoot, "global configuration", true);
+                _folderHelpers.EnsureFolderExists(settings.Client.ConfigRoot, "global configuration", baseLevel);
             }
             else
             {
                 settings = _globalSettings;
             }
             var serverConfigPath = settings.Client.ConfigurationPath;
+            var logPath = settings.Client.LogPath;
+            var cachePath = settings.Cache.CachePath;
             var pathCompareMode =
                 OperatingSystem.IsWindows() ?
-                StringComparison.OrdinalIgnoreCase :
-                StringComparison.Ordinal;
-            _folderHelpers.EnsureFolderExists(serverConfigPath, "server configuration", true);
-            _folderHelpers.EnsureFolderExists(settings.Client.LogPath, "log", !settings.Client.LogPath.StartsWith(serverConfigPath, pathCompareMode));
-            _folderHelpers.EnsureFolderExists(settings.Cache.CachePath, "cache", !settings.Cache.CachePath.StartsWith(serverConfigPath, pathCompareMode));
+                    StringComparison.OrdinalIgnoreCase :
+                    StringComparison.Ordinal;
+            var logLevel = logPath.StartsWith(serverConfigPath, pathCompareMode) ? VerificationLevel.None : baseLevel;
+            var cacheLevel = cachePath.StartsWith(serverConfigPath, pathCompareMode) ? VerificationLevel.None : baseLevel;
+            _folderHelpers.EnsureFolderExists(serverConfigPath, "server configuration", baseLevel);
+            _folderHelpers.EnsureFolderExists(logPath, "log", logLevel);
+            _folderHelpers.EnsureFolderExists(cachePath, "cache", cacheLevel);
             return settings;
         }
 
