@@ -56,6 +56,35 @@ namespace PKISharp.WACS.UnitTests.Tests.JsonTests
         }
 
         [TestMethod]
+        public void GodaddyCredentialsRoundTrip()
+        {
+            var factory = _container!.Resolve<ProtectedStringFactory>();
+            var json = _container!.Resolve<WacsJson>();
+            var renewal = new Renewal
+            {
+                TargetPluginOptions = new Plugins.TargetPlugins.ManualOptions(),
+                ValidationPluginOptions = new GodaddyOptions { Pat = factory.Create("test-personal-token") }
+            };
+            var saved = JsonSerializer.Serialize(renewal, json.Renewal);
+            Assert.DoesNotContain("test-personal-token", saved);
+            var restored = (GodaddyOptions)Deserialize(saved).ValidationPluginOptions!;
+            Assert.AreEqual("test-personal-token", restored.Pat?.Value);
+            Assert.IsNull(restored.ApiKey);
+
+            renewal.ValidationPluginOptions = new GodaddyOptions
+            {
+                ApiKey = factory.Create("test-key"),
+                ApiSecret = factory.Create("test-secret")
+            };
+            saved = JsonSerializer.Serialize(renewal, json.Renewal);
+            Assert.Contains("\"SecretSafe\"", saved);
+            restored = (GodaddyOptions)Deserialize(saved).ValidationPluginOptions!;
+            Assert.IsNull(restored.Pat);
+            Assert.AreEqual("test-key", restored.ApiKey?.Value);
+            Assert.AreEqual("test-secret", restored.ApiSecret?.Value);
+        }
+
+        [TestMethod]
         public void DeserializeTargetCorrect()
         {
             foreach (var target in _plugin!.GetPlugins(Steps.Source))
