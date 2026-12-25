@@ -5,6 +5,7 @@ using PKISharp.WACS.Plugins.ValidationPlugins.Dns;
 using PKISharp.WACS.Plugins.ValidationPlugins.Godaddy;
 using PKISharp.WACS.Services;
 using System;
+using System.Collections.Concurrent;
 using System.Net.Http;
 using System.Threading.Tasks;
 
@@ -25,8 +26,15 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
         SecretServiceManager ssm,
         IProxyService proxyService) : DnsValidation<GodaddyDnsValidation, DnsManagementClient>(dnsClient, logService, settings, proxyService)
     {
+        // Different challenges can share a name. Keep the ID with the exact challenge we created.
+        private readonly ConcurrentDictionary<DnsValidationRecord, string> _recordIds = new();
+
         protected override async Task<DnsManagementClient> CreateClient(HttpClient httpClient)
         {
+            if (options.Pat != null)
+            {
+                return new(await ssm.EvaluateSecret(options.Pat) ?? "", httpClient);
+            }
             return new(
                 await ssm.EvaluateSecret(options.ApiKey) ?? "",
                 await ssm.EvaluateSecret(options.ApiSecret) ?? "",
@@ -40,7 +48,14 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
                 var domain = domainParser.GetRegisterableDomain(record.Authority.Domain);
                 var recordName = RelativeRecordName(domain, record.Authority.Domain);
                 var client = await GetClient();
-                await client.CreateRecord(domain, recordName, RecordType.TXT, record.Value);
+                if (options.Pat != null)
+                {
+                    _recordIds[record] = await client.CreateTxtRecord(domain, recordName, record.Value);
+                }
+                else
+                {
+                    await client.CreateRecord(domain, recordName, RecordType.TXT, record.Value);
+                }
                 return true;
             }
             catch (Exception ex)
@@ -52,12 +67,32 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
 
         public override async Task DeleteRecord(DnsValidationRecord record)
         {
+            if (options.Pat != null)
+            {
+                if (_recordIds.TryGetValue(record, out var id))
+                {
+                    var zone = domainParser.GetRegisterableDomain(record.Authority.Domain);
+                    var client = await GetClient();
+                    await client.DeleteRecordById(zone, id);
+                    _recordIds.TryRemove(record, out _);
+                }
+                return;
+            }
+
             try
             {
                 var domain = domainParser.GetRegisterableDomain(record.Authority.Domain);
                 var recordName = RelativeRecordName(domain, record.Authority.Domain);
                 var client = await GetClient();
-                await client.DeleteRecord(domain, recordName, RecordType.TXT);
+                if (!await client.DeleteRecord(domain, recordName, RecordType.TXT, record.Value))
+                {
+                    _log.Warning(
+                        "Skipping deletion of {type} record {recordName} in {domain} because other records exist at this name. Please remove {value} manually.",
+                        RecordType.TXT,
+                        recordName,
+                        domain,
+                        record.Value);
+                }
             }
             catch (Exception ex)
             {

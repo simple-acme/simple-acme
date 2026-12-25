@@ -2,6 +2,7 @@
 using Autofac.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PKISharp.WACS.DomainObjects;
+using PKISharp.WACS.Plugins.ValidationPlugins;
 using PKISharp.WACS.Plugins.ValidationPlugins.Dns;
 using PKISharp.WACS.Plugins.ValidationPlugins.Http;
 using PKISharp.WACS.Services;
@@ -34,6 +35,7 @@ namespace PKISharp.WACS.UnitTests.Tests.JsonTests
             _ = builder.RegisterInstance(log).As<ILogService>();
             _ = builder.RegisterType<FtpJson>();
             _ = builder.RegisterType<AcmeJson>();
+            _ = builder.RegisterType<GodaddyJson>();
             _ = builder.RegisterType<ProtectedStringFactory>().SingleInstance();
             _ = builder.RegisterType<MockProtector>().As<IProtector>().SingleInstance();
 
@@ -51,6 +53,35 @@ namespace PKISharp.WACS.UnitTests.Tests.JsonTests
             var renewal = JsonSerializer.Deserialize(json, wacsJson.Renewal);
             Assert.IsNotNull(renewal);
             return renewal;
+        }
+
+        [TestMethod]
+        public void GodaddyCredentialsRoundTrip()
+        {
+            var factory = _container!.Resolve<ProtectedStringFactory>();
+            var json = _container!.Resolve<WacsJson>();
+            var renewal = new Renewal
+            {
+                TargetPluginOptions = new Plugins.TargetPlugins.ManualOptions(),
+                ValidationPluginOptions = new GodaddyOptions { Pat = factory.Create("test-personal-token") }
+            };
+            var saved = JsonSerializer.Serialize(renewal, json.Renewal);
+            Assert.DoesNotContain("test-personal-token", saved);
+            var restored = (GodaddyOptions)Deserialize(saved).ValidationPluginOptions!;
+            Assert.AreEqual("test-personal-token", restored.Pat?.Value);
+            Assert.IsNull(restored.ApiKey);
+
+            renewal.ValidationPluginOptions = new GodaddyOptions
+            {
+                ApiKey = factory.Create("test-key"),
+                ApiSecret = factory.Create("test-secret")
+            };
+            saved = JsonSerializer.Serialize(renewal, json.Renewal);
+            Assert.Contains("\"SecretSafe\"", saved);
+            restored = (GodaddyOptions)Deserialize(saved).ValidationPluginOptions!;
+            Assert.IsNull(restored.Pat);
+            Assert.AreEqual("test-key", restored.ApiKey?.Value);
+            Assert.AreEqual("test-secret", restored.ApiSecret?.Value);
         }
 
         [TestMethod]
