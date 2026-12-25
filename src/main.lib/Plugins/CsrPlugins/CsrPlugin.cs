@@ -37,8 +37,10 @@ namespace PKISharp.WACS.Plugins.CsrPlugins
 
         async Task<Pkcs10CertificationRequest> ICsrPlugin.GenerateCsr(Target target, string? keyPath)
         {
-            var identifiers = target.GetIdentifiers();
             var commonName = target.CommonName;
+            // Some CAs use the first SAN as the certificate subject, so put
+            // the common name first and keep the others in their original order
+            var identifiers = target.GetIdentifiers().OrderByDescending(x => x == commonName).ToList();
             var extensions = new Dictionary<DerObjectIdentifier, X509Extension>();
 
             if (!string.IsNullOrEmpty(keyPath))
