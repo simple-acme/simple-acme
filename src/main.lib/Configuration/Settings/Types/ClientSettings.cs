@@ -49,6 +49,7 @@ namespace PKISharp.WACS.Configuration.Settings.Types
         public string ClientName => Get(x => x.ClientName) ?? VersionService.DefaultClientName;
         public string ConfigurationPath => Path.Combine(ConfigRoot, root.BaseUri.CleanUri());
         public string PluginPath => Get(x => x.PluginPath) ?? Path.Combine(ConfigRoot, "plugins");
+        public string ScriptPath => Get(x => x.ScriptPath) ?? Path.Combine(ConfigRoot, "scripts");
         public string LogPath {
             get
             {
@@ -96,6 +97,15 @@ namespace PKISharp.WACS.Configuration.Settings.Types
             NullBehaviour = "resolves to <code>%programdata%\\{Client.ClientName}\\plugins</code>",
             Description = "The path where additional plugins can be stored.")]
         public string? PluginPath { get; set; }
+
+        [SettingsValue(
+            Default = "null",
+            SubType = "path",
+            NullBehaviour = "resolves to <code>%programdata%\\{Client.ClientName}\\scripts</code>",
+            Description = "The path where scripts can be stored. Scripts configured with a relative path " +
+            "are first looked up in this path, then relative to the program folder and finally relative " +
+            "to the current working directory.")]
+        public string? ScriptPath { get; set; }
 
         [SettingsValue(
             Default = "false",
