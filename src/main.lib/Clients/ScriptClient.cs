@@ -21,6 +21,12 @@ namespace PKISharp.WACS.Clients
     public partial class ScriptClient(ILogService logService, ISettings settings)
     {
         /// <summary>
+        /// Explanation of how relative script paths are resolved, for use in help texts
+        /// </summary>
+        public const string RelativePathHelp = "A relative path is looked up in the `Client.ScriptPath` folder, " +
+            "then in the program folder and finally in the current working directory.";
+
+        /// <summary>
         /// Locations that are searched (in order) for a script specified with
         /// a relative path: first in the script path (which survives upgrades that
         /// replace the program folder, e.g. WinGet), then relative to the .exe and
