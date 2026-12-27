@@ -86,6 +86,18 @@ namespace PKISharp.WACS.UnitTests.Tests.InstallationPluginTests
             Assert.IsTrue(success);
         }
 
+        [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+        [TestMethod]
+        public void ShellScriptWithSpaceInPath()
+        {
+            var tempPath = Infrastructure.Directory.Temp();
+            var folder = Directory.CreateDirectory(Path.Combine(tempPath.FullName, $"with space {Guid.NewGuid()}"));
+            var script = new FileInfo(Path.Combine(folder.FullName, "exit.sh"));
+            File.WriteAllText(script.FullName, "exit 0");
+            var sc = new ScriptClient(log, new MockSettingsService());
+            Assert.IsTrue(sc.RunScript(script.FullName).Result.Success);
+        }
+
         [TestMethod]
         public void ResolveAbsolute()
         {
