@@ -60,9 +60,17 @@ namespace PKISharp.WACS.Configuration.Settings.Types
             Description = "Default validation method.",
             NullBehaviour = "equivalent to <code>\"http-01\"</code>")]
         public string? DefaultValidationMode { get; set; }
+
+        [SettingsValue(Split = true)]
         public DnsSettings? Dns { get; set; }
+
+        [SettingsValue(Split = true)]
         public HttpSettings? Http { get; set; }
+
+        [SettingsValue(Split = true)]
         public TlsSettings? Tls { get; set; }
+
+        [SettingsValue(Split = true)]
         public MultiThreadingSettings? Parallelism { get; set; }
 
         #region Backwards compatibility

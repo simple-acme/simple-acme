@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using PKISharp.WACS.Services;
+using System.Collections.Generic;
 
 namespace PKISharp.WACS.Configuration.Settings.Types.Validation
 {
@@ -27,7 +28,7 @@ namespace PKISharp.WACS.Configuration.Settings.Types.Validation
             Default = "true",
             Description = "If your goal is to get a certificate for <code>example.com</code> using DNS validation, " +
             "but the DNS service for that domain does not support automation, there is no plugin available for it " +
-            "and/or your security policy doesn't allow third party tools like simple-acme to access the DNS " +
+            $"and/or your security policy doesn't allow third party tools like {VersionService.DefaultClientName} to access the DNS " +
             "configuration, then you can set up a <code>CNAME</code> from <code>_acme-challenge.example.com</code> " +
             "to another (sub)domain under your control that doesn't have these limitations. " +
             "\n" +
@@ -36,8 +37,8 @@ namespace PKISharp.WACS.Configuration.Settings.Types.Validation
             "Set this value to <code>false</code> to disable the feature.",
             Warning = "Note that for the program to understand your DNS setup, the <code>CNAME</code> record will " +
             "have to visible to it. If you have a complicated DNS setup with an internal-facing \"split brain\" that " +
-            "is lacking the relevant records, you can let simple-acme use a public DNS server like <code>1.1.1.1</code> " +
-            "instead of your system server using the <code>DnsServers</code> setting.")]
+            $"is lacking the relevant records, you can let {VersionService.DefaultClientName} use a public DNS server like <code>1.1.1.1</code> " +
+            "instead of your system server using the <code>Dns.Servers</code> setting.")]
         public bool? Enabled { get; set; }
     }
 }
