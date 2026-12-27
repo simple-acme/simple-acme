@@ -9,7 +9,7 @@ using System.Security.Principal;
 namespace PKISharp.WACS.Configuration.Settings.FileSystem
 {
     [SupportedOSPlatform("windows")]
-    internal class FolderTrustHelperWindows(ILogService logger, AdminService admin) : IFolderHelperTools
+    internal class FolderHelperToolsWindows(ILogService logger, AdminService admin) : IFolderHelperTools
     {
         /// <summary>
         /// Ensure proper owner for a folder. This is important because the owner of a folder can change 
@@ -168,18 +168,19 @@ namespace PKISharp.WACS.Configuration.Settings.FileSystem
             }
         }
 
-        public void FixDirectoryAccess(DirectoryInfo di)
+        public void FixDirectoryAccess(DirectoryInfo di, bool legacy)
         {
             try
             {
                 var acl = di.GetAccessControl(AccessControlSections.Access);
                 if (acl.AreAccessRulesProtected == false)
                 {
-                    logger.Verbose("Disable access control inheritance for {path}");
+                    logger.Verbose("Disable access control list inheritance");
                     acl.SetAccessRuleProtection(true, true);
                     di.SetAccessControl(acl);
                     acl = di.GetAccessControl();
                 }
+                var modified = false;
                 foreach (FileSystemAccessRule rule in acl.GetAccessRules(true, true, typeof(SecurityIdentifier)))
                 {
                     var sid = rule.IdentityReference as SecurityIdentifier;
@@ -191,15 +192,24 @@ namespace PKISharp.WACS.Configuration.Settings.FileSystem
                     {
                         continue;
                     }
-                    logger.Verbose("Remove access to {path} for {sid}", di.FullName, SecurityIdentifierToString(sid));
-                    acl.RemoveAccessRule(rule);
+                    // Legacy mode: we only remove BUILTIN\Users access. This is make sure that even with strict
+                    // checks switched off, we keep the same security level that was already in place before.
+                    if (!legacy || sid?.IsWellKnown(WellKnownSidType.BuiltinUsersSid) == true)
+                    {
+                        logger.Verbose("Removing {rule} access for {sid}", rule.FileSystemRights, SecurityIdentifierToString(sid));
+                        acl.RemoveAccessRule(rule);
+                        modified = true;
+                    }
                 }
-                di.SetAccessControl(acl);
-                logger.Verbose("Changed access control of {path} to allow only the current user", di.FullName);
+                if (modified)
+                {
+                    di.SetAccessControl(acl);
+                    logger.Verbose("Update access control list");
+                }
             }
             catch (Exception ex)
             {
-                logger.Warning(ex, "Failed to change access control of {path}", di.FullName);
+                logger.Warning(ex, "Failed to update access control list");
             }
         }
 

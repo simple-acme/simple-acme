@@ -123,33 +123,30 @@ namespace PKISharp.WACS.Configuration.Settings
         /// <returns></returns>
         private InheritSettings ForBaseUri(Uri baseUri)
         {
-            var baseLevel = _globalSettings.Security.StrictFolderAccessChecks ? 
-                VerificationLevel.Strict : 
-                VerificationLevel.Basic;
+            var pathCompareMode = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            var baseLevel = _globalSettings.Security.StrictFolderAccessChecks ? VerificationLevel.Strict : VerificationLevel.Basic;
             _log.Verbose("Loading settings for {baseUri}", baseUri);
             _globalSettings.BaseUri = baseUri;
-            var settings = LoadServerSettings(_globalSettings);
-            if (settings != null)
+            var serverSettings = LoadServerSettings(_globalSettings);
+            if (serverSettings != null && !serverSettings.Client.ConfigRoot.StartsWith(_globalSettings.Client.ConfigRoot, pathCompareMode))
             {
-                _folderHelpers.EnsureFolderExists(settings.Client.ConfigRoot, "global configuration", baseLevel);
+                _folderHelpers.EnsureFolderExists(serverSettings.Client.ConfigRoot, "global configuration", baseLevel);
             }
             else
             {
-                settings = _globalSettings;
+                serverSettings = _globalSettings;
             }
-            var serverConfigPath = settings.Client.ConfigurationPath;
-            var logPath = settings.Client.LogPath;
-            var cachePath = settings.Cache.CachePath;
-            var pathCompareMode =
-                OperatingSystem.IsWindows() ?
-                    StringComparison.OrdinalIgnoreCase :
-                    StringComparison.Ordinal;
-            var logLevel = logPath.StartsWith(serverConfigPath, pathCompareMode) ? VerificationLevel.None : baseLevel;
+            var serverConfigPath = serverSettings.Client.ConfigurationPath;
+            var logPath = serverSettings.Client.LogPath;
+            var cachePath = serverSettings.Cache.CachePath;
+     
+            var serverLevel = serverConfigPath.StartsWith(serverSettings.Client.ConfigRoot, pathCompareMode) ? VerificationLevel.None : baseLevel;
             var cacheLevel = cachePath.StartsWith(serverConfigPath, pathCompareMode) ? VerificationLevel.None : baseLevel;
-            _folderHelpers.EnsureFolderExists(serverConfigPath, "server configuration", baseLevel);
+            var logLevel = logPath.StartsWith(serverConfigPath, pathCompareMode) ? VerificationLevel.None : baseLevel;
+            _folderHelpers.EnsureFolderExists(serverConfigPath, "server configuration", serverLevel);
             _folderHelpers.EnsureFolderExists(logPath, "log", logLevel);
             _folderHelpers.EnsureFolderExists(cachePath, "cache", cacheLevel);
-            return settings;
+            return serverSettings;
         }
 
         /// <summary>

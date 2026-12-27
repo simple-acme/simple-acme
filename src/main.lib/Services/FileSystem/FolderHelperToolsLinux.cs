@@ -8,7 +8,7 @@ using System.Runtime.Versioning;
 namespace PKISharp.WACS.Configuration.Settings
 {
     [SupportedOSPlatform("linux")]
-    internal partial class FolderTrustHelperLinux(ILogService log) : IFolderHelperTools
+    internal partial class FolderHelperToolsLinux(ILogService log) : IFolderHelperTools
     {
         private const int AT_FDCWD = -100;
         private const int AT_SYMLINK_NOFOLLOW = 0x100;
@@ -137,6 +137,6 @@ namespace PKISharp.WACS.Configuration.Settings
         public FileSystemAccessInfo CheckDirectoryAccess(DirectoryInfo di) => throw new NotImplementedException();
         public FileSystemAccessInfo CheckFileAccess(FileInfo fi) => throw new NotImplementedException();
         public void FixDirectoryOwner(DirectoryInfo di) => throw new NotImplementedException();
-        public void FixDirectoryAccess(DirectoryInfo di) => throw new NotImplementedException();
+        public void FixDirectoryAccess(DirectoryInfo di, bool legacy) => throw new NotImplementedException();
     }
 }

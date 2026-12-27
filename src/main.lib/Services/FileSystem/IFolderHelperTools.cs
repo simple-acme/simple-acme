@@ -10,7 +10,7 @@ namespace PKISharp.WACS.Configuration.Settings
         FileSystemAccessInfo CheckDirectoryAccess(DirectoryInfo di);
         FileSystemAccessInfo CheckFileAccess(FileInfo fi);
         void FixDirectoryOwner(DirectoryInfo di);
-        void FixDirectoryAccess(DirectoryInfo di);
+        void FixDirectoryAccess(DirectoryInfo di, bool legacy);
     }
 
     /// <summary>
@@ -20,8 +20,11 @@ namespace PKISharp.WACS.Configuration.Settings
     public class FileSystemAccessInfo
     {
         /// <summary>
-        /// Windows: trusted means SYSTEM or BUILTIN\Administrators, the scheduled task will be able to read and write
-        /// Linux: trusted means root or the current user, cronjob be able to read and write (assuming the cronjob is running as root or the current user)
+        /// Windows: trusted means SYSTEM or BUILTIN\Administrators, 
+        /// the scheduled task will be able to read and write
+        /// Linux: trusted means root or the current user, cronjob 
+        /// should be able to read and write (assuming the cronjob is
+        /// running as root or the current user)
         /// </summary>
         public bool Trusted { get; set; }
         /// <summary>
@@ -29,7 +32,8 @@ namespace PKISharp.WACS.Configuration.Settings
         /// </summary>
         public bool Current { get; set; }
         /// <summary>
-        /// Can other users read and/or write to this object. If so, the object is not considered secure.
+        /// Can other users read and/or write to this object. 
+        /// If so, the object is not considered secure.
         /// </summary>
         public IEnumerable<string>? OtherUsers { get; set; }
     }
@@ -45,8 +49,11 @@ namespace PKISharp.WACS.Configuration.Settings
         /// </summary>
         public string? Name { get; set; }
         /// <summary>
-        /// Windows: trusted means SYSTEM or BUILTIN\Administrators, the scheduled task will trust these 
-        /// Linux: trusted means root or the current user, cronjob will trust these (assuming the cronjob is running as root or the current user)
+        /// Windows: trusted means SYSTEM or BUILTIN\Administrators, 
+        /// the scheduled task will trust these 
+        /// Linux: trusted means root or the current user, cronjob 
+        /// will trust these (assuming the cronjob is running as root 
+        /// or the current user)
         /// </summary>
         public bool Trusted { get; set; }
         /// <summary>
