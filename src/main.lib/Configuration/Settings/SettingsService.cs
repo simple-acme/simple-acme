@@ -53,7 +53,12 @@ namespace PKISharp.WACS.Configuration.Settings
 
             try
             {
-                _settings = ForBaseUri(defaultBaseUri);
+                var hostSettings = ForBaseUri(defaultBaseUri);
+                if (hostSettings == null)
+                {
+                    return;
+                }
+                _settings = hostSettings;
             }
             catch (Exception ex)
             {
@@ -97,12 +102,13 @@ namespace PKISharp.WACS.Configuration.Settings
             }
             try
             {
-                _folderHelpers.EnsureFolderExists(
-                    ret.Client.ConfigRoot, 
-                    "global configuration", 
-                    ret.Security.StrictFolderAccessChecks ? 
-                        VerificationLevel.Strict : 
-                        VerificationLevel.Basic);
+                var success = _folderHelpers.EnsureFolder(
+                    ret.Client.ConfigRoot, "global configuration", 
+                    ret.Security.StrictFolderAccessChecks ? VerificationLevel.Strict : VerificationLevel.Basic);
+                if (!success)
+                {
+                    return null;
+                }
             }
             catch (Exception ex)
             {
@@ -121,7 +127,7 @@ namespace PKISharp.WACS.Configuration.Settings
         /// </summary>
         /// <param name="baseUri"></param>
         /// <returns></returns>
-        private InheritSettings ForBaseUri(Uri baseUri)
+        private InheritSettings? ForBaseUri(Uri baseUri)
         {
             var pathCompareMode = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             var baseLevel = _globalSettings.Security.StrictFolderAccessChecks ? VerificationLevel.Strict : VerificationLevel.Basic;
@@ -130,7 +136,10 @@ namespace PKISharp.WACS.Configuration.Settings
             var serverSettings = LoadServerSettings(_globalSettings);
             if (serverSettings != null && !serverSettings.Client.ConfigRoot.StartsWith(_globalSettings.Client.ConfigRoot, pathCompareMode))
             {
-                _folderHelpers.EnsureFolderExists(serverSettings.Client.ConfigRoot, "global configuration", baseLevel);
+                if (!_folderHelpers.EnsureFolder(serverSettings.Client.ConfigRoot, "global configuration", baseLevel))
+                {
+                    return null;
+                }
             }
             else
             {
@@ -143,9 +152,18 @@ namespace PKISharp.WACS.Configuration.Settings
             var serverLevel = serverConfigPath.StartsWith(serverSettings.Client.ConfigRoot, pathCompareMode) ? VerificationLevel.None : baseLevel;
             var cacheLevel = cachePath.StartsWith(serverConfigPath, pathCompareMode) ? VerificationLevel.None : baseLevel;
             var logLevel = logPath.StartsWith(serverConfigPath, pathCompareMode) ? VerificationLevel.None : baseLevel;
-            _folderHelpers.EnsureFolderExists(serverConfigPath, "server configuration", serverLevel);
-            _folderHelpers.EnsureFolderExists(logPath, "log", logLevel);
-            _folderHelpers.EnsureFolderExists(cachePath, "cache", cacheLevel);
+            if (!_folderHelpers.EnsureFolder(serverConfigPath, "server configuration", serverLevel))
+            {
+                return null;
+            }
+            if (!_folderHelpers.EnsureFolder(logPath, "log", logLevel))
+            {
+                return null;
+            }
+            if (!_folderHelpers.EnsureFolder(cachePath, "cache", cacheLevel))
+            {
+                return null;
+            }
             return serverSettings;
         }
 

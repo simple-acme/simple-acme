@@ -21,7 +21,7 @@ namespace PKISharp.WACS.Configuration.Settings
         /// <param name="path"></param>
         /// <param name="label"></param>
         /// <exception cref="Exception"></exception>
-        public void EnsureFolderExists(string path, string label, VerificationLevel verificationLevel)
+        public bool EnsureFolder(string path, string label, VerificationLevel verificationLevel)
         {
             var di = new DirectoryInfo(path);
             if (!di.Exists)
@@ -33,7 +33,8 @@ namespace PKISharp.WACS.Configuration.Settings
                 }
                 catch (Exception ex)
                 {
-                    throw new Exception($"Unable to create {label} {path}", ex);
+                    log.Error(ex, "Error creating {label} folder {path}", label, path);
+                    return false;
                 }
             }
             else
@@ -42,11 +43,12 @@ namespace PKISharp.WACS.Configuration.Settings
             }
             if (verificationLevel > VerificationLevel.None)
             {
-                EnsureTrusted(di, label, verificationLevel);
+                return EnsureTrusted(di, label, verificationLevel);
             }
+            return true;
         }
 
-        private void EnsureTrusted(DirectoryInfo root, string label, VerificationLevel level)
+        private bool EnsureTrusted(DirectoryInfo root, string label, VerificationLevel level)
         {
             log.Debug("Security check for {label} folder {folder}...", label, root.FullName);
             var ownerInfo = tools.CheckDirectoryOwner(root);
@@ -103,8 +105,8 @@ namespace PKISharp.WACS.Configuration.Settings
             }
             if (trusted)
             {
-                log.Debug("... owner and access control list verified.", root.FullName);
-                return;
+                log.Error("... owner and access control list verified.", root.FullName);
+                return false;
             }
 
             var fileMessages = new Dictionary<string, HashSet<string>>();
@@ -160,8 +162,9 @@ namespace PKISharp.WACS.Configuration.Settings
             if (level == VerificationLevel.Strict && !trusted)
             {
                 log.Error($"This is fatal because Security.StrictFolderAccessChecks is enabled in settings.json");
-                throw new Exception("Strict folder access checks failed, review the warnings above and fix any security issues.");
+                return false;
             }
+            return true;
         }
 
         private static void AddToInventory(Dictionary<string, HashSet<string>> inventory, string key, string path)
