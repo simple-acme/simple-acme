@@ -5,7 +5,6 @@ using Serilog.Events;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection.Emit;
 using System.Threading.Tasks;
 
 namespace PKISharp.WACS.Services
@@ -76,13 +75,13 @@ namespace PKISharp.WACS.Services
         }
 
         /// <summary>
-        /// Handle failure notification
+        /// Handle failure notification for a specific renewal
         /// </summary>
         /// <param name="runLevel"></param>
         /// <param name="renewal"></param>
         internal async Task NotifyFailure(
-            RunLevel runLevel, 
-            Renewal renewal, 
+            RunLevel runLevel,
+            Renewal renewal,
             RenewResult result,
             IEnumerable<MemoryEntry> log)
         {
@@ -94,7 +93,7 @@ namespace PKISharp.WACS.Services
                 errors.Add("No specific error reason provided.");
             }
             errors.ForEach(e => _log.Error(e));
-            
+
             // Do not send emails when running interactively      
             if (runLevel.HasFlag(RunLevel.Unattended))
             {
@@ -105,6 +104,31 @@ namespace PKISharp.WACS.Services
                     try
                     {
                         await target.SendFailure(renewal, snapshot, errors);
+                    }
+                    catch (Exception ex)
+                    {
+                        _log.Error(ex, "Unable to send notification using {n}", target.Label);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Handle general program failure notification
+        /// </summary>
+        /// <param name="runLevel"></param>
+        /// <param name="renewal"></param>
+        internal async Task NotifyFailure(RunLevel runLevel, IEnumerable<MemoryEntry> log)
+        {
+            _log.Error("General program failure");
+            if (runLevel.HasFlag(RunLevel.Unattended))
+            {
+                var snapshot = log.ToList();
+                foreach (var target in EnabledTargets)
+                {
+                    try
+                    {
+                        await target.SendFailure(snapshot);
                     }
                     catch (Exception ex)
                     {

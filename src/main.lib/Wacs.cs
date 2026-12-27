@@ -22,6 +22,7 @@ namespace PKISharp.WACS.Host
         DomainParseService domainParseService,
         SecretServiceManager secretServiceManager,
         RenewalManager renewalManager,
+        NotificationService notificationService,
         Unattended unattended,
         IAutoRenewService taskSchedulerService,
         MainMenu mainMenu)
@@ -51,22 +52,26 @@ namespace PKISharp.WACS.Host
         /// </summary>
         public async Task<int> Start()
         {
+            // First parse the main command line arguments so that 
+            // in the case of general failure we can try to determine
+            // if the user was trying to run an unattended command and
+            // should be notified.
+            _args = argumentsParser.GetArguments<MainArguments>() ?? new();
+
             // Exit when settings are not valid. The settings service
             // also checks the command line arguments
             if (!settingsService.Valid)
             {
-                return -1;
+                return await GeneralFailure();
             }
+
             // Validate command line and ensure main arguments
             // are loaded, because those influence the BaseUri
             if (!argumentsParser.Validate())
             {
-                return -1;
+                return await GeneralFailure();
             }
-   
-            // List informational message and start-up diagnostics
-            _args = argumentsParser.GetArguments<MainArguments>() ?? new();
-
+  
             // Set console window encoding
             SetEncoding();
 
@@ -234,6 +239,38 @@ namespace PKISharp.WACS.Host
                 !_args.Test ||
                 _args.CloseOnFinish || 
                 await inputService.PromptYesNo("[--test] Quit?", true);
+        }
+
+        /// <summary>
+        /// Handle general startup failure, attempt to get a
+        /// notification out before we crash completely.
+        /// </summary>
+        /// <returns></returns>
+        private async Task<int> GeneralFailure()
+        {
+            var unattendedCommand = 
+                _args.Renew || _args.Revoke || _args.Register ||
+                _args.Cancel || _args.Import || _args.GlobalValidation ||
+                _args.VaultStore || _args.Encrypt || _args.SetupTaskScheduler ||
+                !string.IsNullOrEmpty(_args.Target) || !string.IsNullOrEmpty(_args.Source);
+
+            // Try to send a notification about this failure if the user was
+            // trying to run an unattended command. There is a chance that 
+            // this will fail as well, but we will ignore any errors and just
+            // exit with an error code.
+            if (unattendedCommand)
+            {
+                try
+                {
+                    await notificationService.NotifyFailure(RunLevel.Unattended, logService.Lines);
+                }
+                catch
+                {
+                    // Ignore any errors, we are already in an error state
+                }
+            }
+            logService.Verbose("Exiting with status code {code}", -1);
+            return -1;
         }
     }
 }

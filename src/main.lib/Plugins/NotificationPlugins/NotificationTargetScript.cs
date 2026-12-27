@@ -88,6 +88,12 @@ namespace PKISharp.WACS.Plugins.NotificationPlugins
             await RunScript(renewal, log, "failure", errors);
 
         /// <summary>
+        /// Handle failure notification
+        /// </summary>
+        public async Task SendFailure(IEnumerable<MemoryEntry> log) =>
+            await RunScript(null, log, "failure", null);
+
+        /// <summary>
         /// Handle cancel notification
         /// </summary>
         public async Task SendCancel(Renewal renewal) => 

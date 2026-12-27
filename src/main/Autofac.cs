@@ -37,11 +37,11 @@ namespace PKISharp.WACS.Host
             _ = builder.RegisterType<AdminService>().SingleInstance();
             if (OperatingSystem.IsWindows())
             {
-                _ = builder.RegisterType<FolderTrustHelperWindows>().As<IFolderHelperTools>().SingleInstance();
+                _ = builder.RegisterType<FolderHelperToolsWindows>().As<IFolderHelperTools>().SingleInstance();
             }
             else if (OperatingSystem.IsLinux())
             {
-                _ = builder.RegisterType<FolderTrustHelperLinux>().As<IFolderHelperTools>().SingleInstance();
+                _ = builder.RegisterType<FolderHelperToolsLinux>().As<IFolderHelperTools>().SingleInstance();
             }
             _ = builder.RegisterType<SettingsService>().SingleInstance();
             var plugin = builder.Build();

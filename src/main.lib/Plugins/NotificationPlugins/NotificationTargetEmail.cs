@@ -78,6 +78,20 @@ namespace PKISharp.WACS.Plugins.NotificationPlugins
         /// </summary>
         /// <param name="runLevel"></param>
         /// <param name="renewal"></param>
+        public async Task SendFailure(IEnumerable<MemoryEntry> log)
+        {
+            await _email.Send(
+                $"General program failure",
+                @$"<p>Running the program failed, will retry on next run.</p>
+                {RenderLog(log)}",
+                MessagePriority.Urgent);
+        }
+
+        /// <summary>
+        /// Handle failure notification
+        /// </summary>
+        /// <param name="runLevel"></param>
+        /// <param name="renewal"></param>
         public async Task SendFailure(
             Renewal renewal,
             IEnumerable<MemoryEntry> log,
