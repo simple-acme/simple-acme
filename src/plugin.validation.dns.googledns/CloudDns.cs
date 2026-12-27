@@ -45,7 +45,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
             {
                 HttpClientInitializer = credential,
                 HttpClientFactory = new ProxyFactory(handler),
-                ApplicationName = $"simple-acme {VersionService.SoftwareVersion}",
+                ApplicationName = $"{VersionService.DefaultClientName} {VersionService.SoftwareVersion}",
             });
             return new CloudDnsService(dnsService);
         }
