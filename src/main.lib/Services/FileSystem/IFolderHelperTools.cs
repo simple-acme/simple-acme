@@ -28,10 +28,6 @@ namespace PKISharp.WACS.Configuration.Settings
         /// </summary>
         public bool Trusted { get; set; }
         /// <summary>
-        /// Can the current user read and/or write to this object.
-        /// </summary>
-        public bool Current { get; set; }
-        /// <summary>
         /// Can other users read and/or write to this object. 
         /// If so, the object is not considered secure.
         /// </summary>

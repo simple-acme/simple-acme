@@ -81,7 +81,6 @@ namespace PKISharp.WACS.Configuration.Settings.FileSystem
                 return new FileSystemAccessInfo
                 {
                     Trusted = false,
-                    Current = false,
                     OtherUsers = ["Unknown"]
                 };
             }
@@ -103,7 +102,6 @@ namespace PKISharp.WACS.Configuration.Settings.FileSystem
                 return new FileSystemAccessInfo
                 {
                     Trusted = false,
-                    Current = false,
                     OtherUsers = ["Unknown"]
                 };
             }
@@ -119,7 +117,6 @@ namespace PKISharp.WACS.Configuration.Settings.FileSystem
             var info = new FileSystemAccessInfo
             {
                 Trusted = false,
-                Current = false,
                 OtherUsers = []
             };
             foreach (FileSystemAccessRule rule in ruleCollection)
@@ -134,7 +131,7 @@ namespace PKISharp.WACS.Configuration.Settings.FileSystem
                 }
                 else if (rule.IdentityReference == CurrentUserSid.Value)
                 {
-                    info.Current = true;
+                    continue;
                 }
                 else if (!IsTrustedAccessor(rule.IdentityReference as SecurityIdentifier))
                 {

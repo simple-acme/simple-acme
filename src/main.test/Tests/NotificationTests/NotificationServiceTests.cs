@@ -146,6 +146,8 @@ namespace PKISharp.WACS.UnitTests.Tests.NotificationTests
                 logService.Error(TargetError);
                 return Task.CompletedTask;
             }
+
+            Task INotificationTarget.SendFailure(IEnumerable<MemoryEntry> log) => Fail();
         }
 
         private sealed class RecordingTarget : INotificationTarget
@@ -158,6 +160,7 @@ namespace PKISharp.WACS.UnitTests.Tests.NotificationTests
             public Task SendCreated(Renewal renewal, IEnumerable<MemoryEntry> log) => Record(nameof(SendCreated), log);
             public Task SendSuccess(Renewal renewal, IEnumerable<MemoryEntry> log) => Record(nameof(SendSuccess), log);
             public Task SendFailure(Renewal renewal, IEnumerable<MemoryEntry> log, IEnumerable<string> errors) => Record(nameof(SendFailure), log);
+            public Task SendFailure(IEnumerable<MemoryEntry> log) => Record(nameof(SendFailure), log);
             public Task SendCancel(Renewal renewal) => Record(nameof(SendCancel), []);
             public Task SendTest() => Record(nameof(SendTest), []);
 
