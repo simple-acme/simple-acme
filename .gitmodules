@@ -6,3 +6,6 @@
 	path = src/ACMESharpCore
 	url = https://github.com/simple-acme/ACMESharpCore.git
 	branch = simple-acme
+[submodule "src/DigitalOcean.API"]
+	path = src/DigitalOcean.API
+	url = https://github.com/simple-acme/DigitalOcean.API
