@@ -88,7 +88,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Tls
             try
             {
                 using var rsa = RSA.Create(2048);
-                var name = new X500DistinguishedName($"CN={context.Identifier}");
+                var name = new X500DistinguishedName($"CN={context.Identifier.Value}");
 
                 var request = new CertificateRequest(
                     name,

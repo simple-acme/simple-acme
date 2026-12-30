@@ -78,7 +78,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
                     {
                         // Verify correctness
                         _input.CreateSpace();
-                        _input.Show("Domain", domain.PunycodeDomain);
+                        _input.Show("Domain", domain.ToString());
                         _input.Show("Record", $"_acme-challenge.{domain.PunycodeDomain}");
                         _input.Show("Type", "CNAME");
                         _input.Show("Content", newReg.Fulldomain + ".");
@@ -103,7 +103,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
             else
             {
                 _log.Information($"Existing acme-dns registration for domain {domain} found");
-                _log.Information($"Record: _acme-challenge.{domain}");
+                _log.Information($"Record: _acme-challenge.{domain.PunycodeDomain}");
                 _log.Information("CNAME: " + oldReg.Fulldomain);
                 return await VerifyRegistration(domain, HostName.Parse(oldReg.Fulldomain), interactive);
             }
@@ -149,7 +149,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
                     string.Join(", ", result.Select(x => x.IpAddress)));
 
                 // Parallel queries
-                var answers = await Task.WhenAll(result.Select(client => client.GetCname(HostName.Parse($"_acme-challenge.{domain}"))));
+                var answers = await Task.WhenAll(result.Select(client => client.GetCname(HostName.Parse($"_acme-challenge.{domain.PunycodeDomain}"))));
 
                 // Loop through results
                 for (var i = 0; i < result.Count; i++)
@@ -163,7 +163,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
                     else
                     {
                         _log.Warning("Verification failed, {domain} found value {found} but expected {expected} at server {server}", 
-                            $"_acme-challenge.{domain}",
+                            $"_acme-challenge.{domain.PunycodeDomain}",
                             currentResult?.ToString() ?? "(null)", 
                             expected, 
                             currentClient.IpAddress);
