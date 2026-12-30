@@ -1,4 +1,5 @@
 ﻿using PKISharp.WACS.Clients.DNS;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Extensions;
 using PKISharp.WACS.Services;
 using System;
@@ -18,26 +19,22 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
         internal const string DefaultCleanupArguments = "delete {Identifier} {RecordName} {Token}";
 
         public override async Task<bool> CreateRecord(DnsValidationRecord record) => 
-            await parent.Create(record.Context.Identifier, record.Authority.Domain, record.Value);
+            await parent.Create(record.Context.Identifier, record.Authority.HostName.Punycode, record.Value);
 
         public override async Task DeleteRecord(DnsValidationRecord record) =>
-            await parent.Delete(record.Context.Identifier, record.Authority.Domain, record.Value);
+            await parent.Delete(record.Context.Identifier, record.Authority.HostName.Punycode, record.Value);
 
-        internal Dictionary<string, string?> ReplaceTokens(string identifier, string recordName, bool censor, string token)
+        internal Dictionary<string, string?> ReplaceTokens(Identifier identifier, string challenge, bool censor, string token)
         {
-            // Only a plain DNS name is passed to the script.
-            if (!ExternalValue.IsDnsName(recordName))
-            {
-                throw new InvalidOperationException("The validation record name is not a valid DNS name");
-            }
-            var zoneName = domainParseService.GetRegisterableDomain(recordName);
-            var nodeName = DnsValidation<Script>.RelativeRecordName(zoneName, recordName);
+            var challengeHost = HostName.Parse(challenge);
+            var zoneName = domainParseService.GetRegisterableDomain(challengeHost);
+            var nodeName = DnsValidation<Script>.RelativeRecordName(zoneName, challengeHost);
             return new Dictionary<string, string?>
                 {
-                    { "ZoneName", zoneName },
+                    { "ZoneName", zoneName.Punycode },
                     { "NodeName", nodeName },
-                    { "Identifier", identifier },
-                    { "RecordName", recordName },
+                    { "Identifier", identifier.Value },
+                    { "RecordName", challengeHost.Punycode },
                     { "Token", censor ? "***" : token }
                 };
         }

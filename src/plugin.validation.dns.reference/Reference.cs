@@ -1,4 +1,5 @@
 ﻿using PKISharp.WACS.Clients.DNS;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Plugins.Base.Capabilities;
 using PKISharp.WACS.Plugins.Interfaces;
 using PKISharp.WACS.Plugins.ValidationPlugins.Dns;
@@ -88,17 +89,17 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
             try
             {
                 // Select zone
-                var zone = await GetHostZone(record.Authority.Domain);
+                var zone = await GetHostZone(record.Authority.HostName);
                 if (zone == null)
                 {
-                    _log.Error("Unable to find zone for {challengeDomain}", record.Authority.Domain);
+                    _log.Error("Unable to find zone for {challengeDomain}", record.Authority.HostName);
                     return false;
                 }
 
                 // Host name relative to the zone name, e.g. "@" if they are identical
                 // or "_acme-challenge" if the zone is "example.com" and the required
                 // record is "_acme-challenge.example.com"
-                var host = RelativeRecordName(zone.Name, record.Authority.Domain);
+                var host = RelativeRecordName(zone.Name, record.Authority.HostName);
 
                 // Get client (cached) and create the record
                 var client = await GetClient();
@@ -121,14 +122,14 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
         {
             try
             {
-                var zone = await GetHostZone(record.Authority.Domain);
+                var zone = await GetHostZone(record.Authority.HostName);
                 if (zone == null)
                 {
-                    _log.Warning("Unable to find zone for {challengeDomain}", record.Authority.Domain);
+                    _log.Warning("Unable to find zone for {challengeDomain}", record.Authority.HostName);
                     return;
                 }
                 var client = await GetClient();
-                var host = RelativeRecordName(zone.Name, record.Authority.Domain);
+                var host = RelativeRecordName(zone.Name, record.Authority.HostName);
                 await client.DeleteTxtRecord(zone, host, record.Value);
             }
             catch (Exception ex)
@@ -143,7 +144,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
         /// </summary>
         /// <param name="challengeDomain"></param>
         /// <returns></returns>
-        private async Task<ReferenceZone?> GetHostZone(string challengeDomain)
+        private async Task<ReferenceZone?> GetHostZone(HostName challengeDomain)
         {
             // Get the client
             var client = await GetClient();

@@ -1,5 +1,6 @@
 ﻿using ACMESharp.Authorizations;
 using PKISharp.WACS.Context;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Plugins.ValidationPlugins.Http;
 using PKISharp.WACS.Services;
 using System.Collections.Generic;
@@ -25,13 +26,13 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
         protected override async Task DeleteFile(string path) =>    
             await parent.Delete(context.Identifier, path, details.HttpResourceValue);
 
-        internal Dictionary<string, string?> ReplaceTokens(string identifier, string path, bool censor, string token)
+        internal Dictionary<string, string?> ReplaceTokens(Identifier identifier, string challenge, bool censor, string token)
         {
             return new Dictionary<string, string?>
             {
-                { "Identifier", identifier },
-                { "Path", path },
-                { "FileName", path.Split(PathSeparator)[^1] },
+                { "Identifier", identifier.Value },
+                { "Path", challenge },
+                { "FileName", challenge.Split(PathSeparator)[^1] },
                 { "Token", censor ? "***" : token }
             };
         }

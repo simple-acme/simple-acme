@@ -1,5 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PKISharp.WACS.Configuration;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Services.Encryption;
 using PKISharp.WACS.Services.Serialization;
 using PKISharp.WACS.UnitTests.Mock.Services;
@@ -49,10 +50,10 @@ namespace PKISharp.WACS.UnitTests.Tests.ValidationPluginTests
             await context.WriteRegistration(uri);
             var psFactory = new ProtectedStringFactory(new MockProtector(), new LogService());
             var client = context.Client(uri, new NetworkCredentialOptions("user", psFactory.Create("vault://mock/key1")));
-            Assert.IsTrue(await client.Update("example.com", "token"));
+            Assert.IsTrue(await client.Update(HostName.Parse("example.com"), "token"));
             AssertAuthorization(context.Handler, "user:secret1");
             await context.SecretStore.PutSecret("key1", "changed+/password");
-            Assert.IsTrue(await client.Update("example.com", "another-token"));
+            Assert.IsTrue(await client.Update(HostName.Parse("example.com"), "another-token"));
             AssertAuthorization(context.Handler, "user:changed+/password");
         }
 
@@ -68,11 +69,11 @@ namespace PKISharp.WACS.UnitTests.Tests.ValidationPluginTests
                 var client = context.Client(uri, credential);
                 if (endpoint == "register")
                 {
-                    await client.EnsureRegistration("example.com", true);
+                    await client.EnsureRegistration(HostName.Parse("example.com"), true);
                 }
                 else
                 {
-                    Assert.IsTrue(await client.Update("example.com", "token"));
+                    Assert.IsTrue(await client.Update(HostName.Parse("example.com"), "token"));
                     Assert.AreEqual("api-user", context.Handler.ApiUser);
                     Assert.AreEqual("api-key", context.Handler.ApiKey);
                 }

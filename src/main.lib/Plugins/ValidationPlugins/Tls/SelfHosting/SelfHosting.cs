@@ -103,13 +103,13 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Tls
                             true));
 
                 var sanBuilder = new SubjectAlternativeNameBuilder();
-                if (context.AuthorizationContext.Identifier.Type == IdentifierType.DnsName)
+                if (context.AuthorizationContext.Identifier is DnsIdentifier dns)
                 {
-                    sanBuilder.AddDnsName(context.Identifier);
+                    sanBuilder.AddDnsName(dns.Host.Punycode);
                 }
-                else if(context.AuthorizationContext.Identifier.Type == IdentifierType.IpAddress)
+                else if(context.AuthorizationContext.Identifier is IpIdentifier ip)
                 {
-                    sanBuilder.AddIpAddress(IPAddress.Parse(context.Identifier));
+                    sanBuilder.AddIpAddress(ip.IP);
                 }
                 else
                 {

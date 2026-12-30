@@ -90,7 +90,7 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
         public void CommonNameUni()
         {
             var siteId = 1;
-            var commonName = "经/已經.example.com";
+            var commonName = "经已經.example.com";
             _ = iis.GetSite(siteId);
             var options = Options($"--siteid {siteId} --commonname {commonName}");
             Assert.IsNotNull(options); 
@@ -111,8 +111,8 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
         public void CommonNamePuny()
         {
             var siteId = 1;
-            var punyHost = "xn--/-9b3b774gbbb.example.com";
-            var uniHost = "经/已經.example.com";
+            var punyHost = "xn--rstz71eb1a.example.com";
+            var uniHost = "经已經.example.com";
             var options = Options($"--siteid {siteId} --commonname {punyHost}");
             Assert.IsNotNull(options);
             if (options != null)
@@ -123,7 +123,7 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
                 var target = Target(options);
                 Assert.IsNotNull(target);
                 Assert.IsTrue(validator.IsValid(target));
-                Assert.AreEqual(target.CommonName?.Value, uniHost); // First binding
+                Assert.AreEqual(target.CommonName?.Value, punyHost); // First binding
             }
         }
 
@@ -152,7 +152,7 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
         public void ExcludeBindingsPuny()
         {
             var siteId = 1;
-            var options = Options($"--siteid {siteId} --excludebindings xn--/-9b3b774gbbb.example.com");
+            var options = Options($"--siteid {siteId} --excludebindings xn--rstz71eb1a.example.com");
             Assert.IsNotNull(options);
             if (options != null)
             {
@@ -161,7 +161,7 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
                 if (options.ExcludeHosts != null)
                 {
                     Assert.HasCount(1, options.ExcludeHosts);
-                    Assert.AreEqual("经/已經.example.com", options.ExcludeHosts.First());
+                    Assert.AreEqual("经已經.example.com", options.ExcludeHosts.First());
                 }
             }
         }

@@ -83,13 +83,13 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
         public void Regular() => TestHost("test.example.com", 1);
 
         [TestMethod]
-        public void IDNUnicode() => TestHost("经/已經.example.com", 1);
+        public void IDNUnicode() => TestHost("经已經.example.com", 1);
 
         [TestMethod]
         public void IDNAscii()
         {
-            var punyHost = "xn--/-9b3b774gbbb.example.com";
-            var uniHost = "经/已經.example.com";
+            var punyHost = "xn--rstz71eb1a.example.com";
+            var uniHost = "经已經.example.com";
             var siteId = 1;
             var result = Options($"--siteid {siteId} --host {punyHost}");
             Assert.IsNotNull(result);
@@ -102,11 +102,11 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
                 Assert.IsNotNull(target);
                 Assert.IsTrue(validator.IsValid(target));
                 Assert.IsTrue(target.IIS);
-                Assert.AreEqual(target.CommonName?.Value, uniHost);
+                Assert.AreEqual(target.CommonName?.Value, punyHost);
                 Assert.HasCount(1, target.Parts);
                 Assert.AreEqual(target.Parts.First().SiteId, siteId);
                 Assert.HasCount(1, target.Parts.First().Identifiers);
-                Assert.AreEqual(target.Parts.First().Identifiers.First().Value, uniHost);
+                Assert.AreEqual(target.Parts.First().Identifiers.First().Value, punyHost);
             }
         }
 

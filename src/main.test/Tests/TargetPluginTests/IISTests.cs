@@ -1,8 +1,10 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using Microsoft.Extensions.FileSystemGlobbing;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PKISharp.WACS.Clients.IIS;
 using PKISharp.WACS.Configuration;
 using PKISharp.WACS.Configuration.Arguments;
 using PKISharp.WACS.DomainObjects;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Extensions;
 using PKISharp.WACS.Plugins.TargetPlugins;
 using PKISharp.WACS.Services;
@@ -70,7 +72,7 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
                 var target = Target(options);
                 Assert.IsNotNull(target);
                 var allHosts = target.GetIdentifiers();
-                Assert.IsTrue(allHosts.All(x => Regex.Match(x.Value, regex).Success));
+                Assert.IsTrue(allHosts.All(x => IISHelper.Matches(new IISHelper.IISBindingOption(x.Value), new Regex(regex))));
             }
         }
 

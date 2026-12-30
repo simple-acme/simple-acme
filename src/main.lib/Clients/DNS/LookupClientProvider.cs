@@ -1,5 +1,5 @@
 ﻿using DnsClient;
-using PKISharp.WACS.Extensions;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Services;
 using System;
 using System.Collections.Concurrent;
@@ -12,8 +12,8 @@ namespace PKISharp.WACS.Clients.DNS
 {
     public class LookupClientProvider
     {
-        private readonly ConcurrentDictionary<string, IEnumerable<IPAddress>> _authoritativeNs;
-        private readonly ConcurrentDictionary<string, string?> _cnames;
+        private readonly ConcurrentDictionary<HostName, IEnumerable<IPAddress>> _authoritativeNs;
+        private readonly ConcurrentDictionary<HostName, HostName?> _cnames;
         private readonly ConcurrentDictionary<IPAddress, LookupClientWrapper> _lookupClients;
         private readonly LookupClientWrapper _systemClient;
 
@@ -29,8 +29,8 @@ namespace PKISharp.WACS.Clients.DNS
             _log = logService;
             _settings = settings;
             _domainParser = domainParser;
-            _authoritativeNs = new ConcurrentDictionary<string, IEnumerable<IPAddress>>();
-            _cnames = new ConcurrentDictionary<string, string?>();
+            _authoritativeNs = new ConcurrentDictionary<HostName, IEnumerable<IPAddress>>();
+            _cnames = new ConcurrentDictionary<HostName, HostName?>();
             _lookupClients = new ConcurrentDictionary<IPAddress, LookupClientWrapper>();
             _systemClient = new LookupClientWrapper(_log, ParseDefaultClients());
         }
@@ -94,16 +94,15 @@ namespace PKISharp.WACS.Clients.DNS
         /// <param name="domainName"></param>
         /// <param name="round"></param>
         /// <returns></returns>
-        public async Task<DnsLookupResult> GetAuthority(string domainName, bool followCnames = true, DnsLookupResult? from = null)
+        public async Task<DnsLookupResult> GetAuthority(HostName domainName, bool followCnames = true, DnsLookupResult? from = null)
         {
             var result = await Produce(domainName, from);
             if (followCnames)
             {
-                string? cname;
+                HostName? cname;
                 if (!_cnames.TryGetValue(domainName, out var value))
                 {
                     var pickNs = result.Nameservers.First();
-                    _log.Verbose("Query CNAME for {domainName} at {pickNs}", domainName, pickNs.IpAddress);
                     cname = await pickNs.GetCname(domainName);
                     _cnames.TryAdd(domainName, cname);
                 }
@@ -113,29 +112,18 @@ namespace PKISharp.WACS.Clients.DNS
                 }
                 if (cname != null)
                 {
-                    if (!ExternalValue.IsDnsName(cname))
-                    {
-                        _log.Warning("CNAME for {domainName} does not point to a valid DNS name (found: {cname})", domainName, cname);
-                        return result;
-                    }
-                    else
-                    {
-                        _log.Verbose("Following CNAME from {domainName} to {cname}", domainName, cname);
-                        return await GetAuthority(cname, true, result);
-                    }
+                    _log.Verbose("Authority delegated from {domainName} to {cname}", domainName, cname);
+                    return await GetAuthority(cname, true, result);
                 }
             }
             return result;
         }
 
-        private async Task<IEnumerable<IPAddress>> GetNameServers(string domainName)
+        private async Task<IEnumerable<IPAddress>> GetNameServers(HostName domainName)
         {
             IEnumerable<IPAddress>? backup = null;
             try
             {
-                // Example: _acme-challenge.sub.example.co.uk
-                domainName = domainName.TrimEnd('.');
-
                 // Subresult cache
                 if (_authoritativeNs.TryGetValue(domainName, out var cached))
                 {
@@ -161,7 +149,7 @@ namespace PKISharp.WACS.Clients.DNS
                     // Get name servers from one level up, e.g. 
                     // if we are asked about a.b.c.d, we should
                     // get the name servers for b.c.d
-                    var levelUp = string.Join('.', domainName.Split('.').Skip(1));
+                    var levelUp = HostName.Parse(string.Join('.', domainName.PunycodeDomain.Split('.').Skip(1)));
                     backup = await GetNameServers(levelUp);
                     var specifiedClient = !backup.Any() ? 
                         _systemClient : 
@@ -215,7 +203,7 @@ namespace PKISharp.WACS.Clients.DNS
         /// <param name="key"></param>
         /// <param name="parent"></param>
         /// <returns></returns>
-        private async Task<DnsLookupResult> Produce(string key, DnsLookupResult? parent = null)
+        private async Task<DnsLookupResult> Produce(HostName key, DnsLookupResult? parent = null)
         {
             var clients = new List<LookupClientWrapper>();
             if (_settings.Validation.Dns.TryAuthoritativeServers)

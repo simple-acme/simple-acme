@@ -1,5 +1,6 @@
 ﻿using PKISharp.WACS.Clients.DNS;
 using PKISharp.WACS.Configuration;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Extensions;
 using PKISharp.WACS.Services;
 using System;
@@ -63,7 +64,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
         /// Check for existing registration linked to the domain, or create a new one
         /// </summary>
         /// <param name="domain"></param>
-        public async Task<bool> EnsureRegistration(string domain, bool interactive)
+        public async Task<bool> EnsureRegistration(HostName domain, bool interactive)
         {
             var oldReg = RegistrationForDomain(domain);
             if (oldReg == null)
@@ -77,8 +78,8 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
                     {
                         // Verify correctness
                         _input.CreateSpace();
-                        _input.Show("Domain", domain);
-                        _input.Show("Record", $"_acme-challenge.{domain}");
+                        _input.Show("Domain", domain.PunycodeDomain);
+                        _input.Show("Record", $"_acme-challenge.{domain.PunycodeDomain}");
                         _input.Show("Type", "CNAME");
                         _input.Show("Content", newReg.Fulldomain + ".");
                         _input.Show("Note", "Some DNS control panels add the final dot automatically. Only one is required.");
@@ -87,7 +88,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
                             _log.Warning("User aborted");
                             return false;
                         }
-                        if (await VerifyRegistration(domain, newReg.Fulldomain, interactive))
+                        if (await VerifyRegistration(domain, HostName.Parse(newReg.Fulldomain), interactive))
                         {
                             await FileInfoExtensions.SafeWrite(FileForDomain(domain), JsonSerializer.Serialize(newReg, AcmeJson.Default.RegisterResponse));
                             return true;
@@ -104,12 +105,12 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
                 _log.Information($"Existing acme-dns registration for domain {domain} found");
                 _log.Information($"Record: _acme-challenge.{domain}");
                 _log.Information("CNAME: " + oldReg.Fulldomain);
-                return await VerifyRegistration(domain, oldReg.Fulldomain, interactive);
+                return await VerifyRegistration(domain, HostName.Parse(oldReg.Fulldomain), interactive);
             }
             return false;
         }
 
-        private async Task<bool> VerifyRegistration(string domain, string fullDomain, bool interactive)
+        private async Task<bool> VerifyRegistration(HostName domain, HostName fullDomain, bool interactive)
         {
             do
             {
@@ -136,9 +137,9 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
         /// Verify configuration
         /// </summary>
         /// <param name="domain"></param>
-        /// <param name="cname"></param>
+        /// <param name="expected"></param>
         /// <returns></returns>
-        private async Task<bool> VerifyCname(string domain, string expected)
+        private async Task<bool> VerifyCname(HostName domain, HostName expected)
         {
             try
             {
@@ -148,14 +149,14 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
                     string.Join(", ", result.Select(x => x.IpAddress)));
 
                 // Parallel queries
-                var answers = await Task.WhenAll(result.Select(client => client.GetCname($"_acme-challenge.{domain}")));
+                var answers = await Task.WhenAll(result.Select(client => client.GetCname(HostName.Parse($"_acme-challenge.{domain}"))));
 
                 // Loop through results
                 for (var i = 0; i < result.Count; i++)
                 {
                     var currentClient = result[i];
                     var currentResult = answers[i];
-                    if (string.Equals(expected, currentResult, StringComparison.CurrentCultureIgnoreCase))
+                    if (expected == currentResult)
                     {
                         _log.Verbose("Verification of CNAME record successful at server {server}", currentClient.IpAddress);
                     }
@@ -163,7 +164,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
                     {
                         _log.Warning("Verification failed, {domain} found value {found} but expected {expected} at server {server}", 
                             $"_acme-challenge.{domain}",
-                            currentResult ?? "(null)", 
+                            currentResult?.ToString() ?? "(null)", 
                             expected, 
                             currentClient.IpAddress);
                         return false;
@@ -179,9 +180,9 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
             }
         }
 
-        private string FileForDomain(string domain) => Path.Combine(_dnsConfigPath, $"{domain.CleanPath()}.json");
+        private string FileForDomain(HostName domain) => Path.Combine(_dnsConfigPath, $"{domain.PunycodeDomain.CleanPath()}.json");
 
-        private RegisterResponse? RegistrationForDomain(string domain)
+        private RegisterResponse? RegistrationForDomain(HostName domain)
         {
             var file = FileForDomain(domain);
             if (!File.Exists(file))
@@ -215,7 +216,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
             }
         }
 
-        public async Task<bool> Update(string domain, string token)
+        public async Task<bool> Update(HostName domain, string token)
         {
             var reg = RegistrationForDomain(domain);
             if (reg == null)
@@ -230,7 +231,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
             }
             if (_settings.Validation.Dns.PreValidation.Enabled)
             {
-                if (!await VerifyCname(domain, reg.Fulldomain))
+                if (!await VerifyCname(domain, HostName.Parse(reg.Fulldomain)))
                 {
                     _log.Warning("Registration for domain {domain} appears invalid", domain);
                 }

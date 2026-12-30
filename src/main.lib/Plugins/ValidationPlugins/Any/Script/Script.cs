@@ -3,6 +3,7 @@ using ACMESharp.Protocol.Resources;
 using PKISharp.WACS.Clients;
 using PKISharp.WACS.Clients.DNS;
 using PKISharp.WACS.Context;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Plugins.Interfaces;
 using PKISharp.WACS.Plugins.ValidationPlugins.Http;
 using PKISharp.WACS.Services;
@@ -87,7 +88,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
         /// <param name="domain"></param>
         /// <param name="value"></param>
         /// <returns></returns>
-        internal async Task<bool> Create(string identifier, string domain, string value)
+        internal async Task<bool> Create(Identifier identifier, string challenge, string value)
         {
             var script = options.Script ?? options.CreateScript;
             if (!string.IsNullOrWhiteSpace(script))
@@ -100,8 +101,8 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
                     args = options.CreateScriptArguments;
                 }
                 var escapeToken = script.EndsWith(".ps1");
-                var actualArguments = await ProcessArguments(identifier, domain, value, args, escapeToken, false);
-                var censoredArguments = await ProcessArguments(identifier, domain, value, args, escapeToken, true);
+                var actualArguments = await ProcessArguments(identifier, challenge, value, args, escapeToken, false);
+                var censoredArguments = await ProcessArguments(identifier, challenge, value, args, escapeToken, true);
                 var result = await client.RunScript(script, actualArguments, censoredArguments);
                 return result.Success;
             }
@@ -119,7 +120,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
         /// <param name="domain"></param>
         /// <param name="value"></param>
         /// <returns></returns>
-        internal async Task Delete(string identifier, string domain, string value)
+        internal async Task Delete(Identifier identifier, string challenge, string value)
         {
             var script = options.Script ?? options.DeleteScript;
             if (!string.IsNullOrWhiteSpace(script))
@@ -132,8 +133,8 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
                     args = options.DeleteScriptArguments;
                 }
                 var escapeToken = script.EndsWith(".ps1");
-                var actualArguments = await ProcessArguments(identifier, domain, value, args, escapeToken, false);
-                var censoredArguments = await ProcessArguments(identifier, domain, value, args, escapeToken, true);
+                var actualArguments = await ProcessArguments(identifier, challenge, value, args, escapeToken, false);
+                var censoredArguments = await ProcessArguments(identifier, challenge, value, args, escapeToken, true);
                 await client.RunScript(script, actualArguments, censoredArguments);
             }
             else
@@ -152,7 +153,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
         /// <param name="escapeToken"></param>
         /// <param name="censor"></param>
         /// <returns></returns>
-        private async Task<string> ProcessArguments(string identifier, string path, string token, string args, bool escapeToken, bool censor)
+        private async Task<string> ProcessArguments(Identifier identifier, string challenge, string token, string args, bool escapeToken, bool censor)
         {
             // Some tokens start with - which confuses Powershell. We did not want to 
             // make a breaking change for .bat or .exe files, so instead escape the 
@@ -165,8 +166,8 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
 
             // Replace tokens in the script
             var replacements = options.ChallengeType == Constants.Http01ChallengeType
-                ? _scriptHttp?.ReplaceTokens(identifier, path, censor, token)
-                : _scriptDns?.ReplaceTokens(identifier, path, censor, token);
+                ? _scriptHttp?.ReplaceTokens(identifier, challenge, censor, token)
+                : _scriptDns?.ReplaceTokens(identifier, challenge, censor, token);
 
             return await ScriptClient.ReplaceTokens(args, replacements ?? [], secretServiceManager, censor);
         }

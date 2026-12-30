@@ -1,6 +1,7 @@
 ﻿using ACMESharp.Authorizations;
 using PKISharp.WACS.Clients.DNS;
 using PKISharp.WACS.Context;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Services;
 using System;
 using System.Collections.Concurrent;
@@ -22,7 +23,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
         protected readonly LookupClientProvider _dnsClient = dnsClient;
         protected readonly ILogService _log = log;
         protected readonly ISettings _settings = settings;
-        private readonly ConcurrentBag<DnsValidationRecord> _recordsCreated = new();
+        private readonly ConcurrentBag<DnsValidationRecord> _recordsCreated = [];
 
         /// <summary>
         /// Prepare to add a new DNS record
@@ -33,19 +34,22 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
         public override async Task<bool> PrepareChallenge(ValidationContext context, Dns01ChallengeValidationDetails challenge)
         {
             // Check for substitute domains
-            var authority = await _dnsClient.GetAuthority(
-                challenge.DnsRecordName,
-                followCnames: _settings.Validation.Dns.Substitution.Enabled);
-
+            var host = HostName.Parse(challenge.DnsRecordName);
+            if (!host.IsValid)
+            {
+                _log.Error("[{identifier}] The issued challenge {challenge} is not a valid DNS record name", context.Label, challenge.DnsRecordName);
+                throw new InvalidOperationException();
+            }
+            var authority = await _dnsClient.GetAuthority(host, followCnames: _settings.Validation.Dns.Substitution.Enabled);
             var success = false;
             while (!success)
             {
-                _log.Debug("[{identifier}] Attempting to create DNS record under {authority}...", context.Label, authority.Domain);
+                _log.Debug("[{identifier}] Attempting to create DNS record under {authority}...", context.Label, authority.HostName);
                 var record = new DnsValidationRecord(context, authority, challenge.DnsRecordValue);
                 success = await CreateRecord(record);
                 if (!success)
                 {
-                    _log.Debug("[{identifier}] Failed to create record under {authority}", context.Label, authority.Domain);
+                    _log.Debug("[{identifier}] Failed to create record under {authority}", context.Label, authority.HostName);
                     authority = authority.From ?? throw new Exception($"[{context.Label}] Unable to prepare for challenge answer");
                 } 
                 else
@@ -119,7 +123,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
                 foreach (var client in testClients)
                 {
                     _log.Debug("[{identifier}] [{ip}] Getting TXT records...", record.Context.Label, client.IpAddress);
-                    var answers = await client.GetTxtRecords(record.Authority.Domain);
+                    var answers = await client.GetTxtRecords(record.Authority.HostName);
                     if (!answers.Any())
                     {
                         _log.Warning("[{identifier}] [{ip}] No TXT records found", record.Context.Label, client.IpAddress);
@@ -281,6 +285,18 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
         }
 
         /// <summary>
+        /// Match DNS zone to use from a list of all zones
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="candidates"></param>
+        /// <param name="recordName"></param>
+        /// <returns></returns>
+        public T? FindBestMatch<T>(Dictionary<HostName, T> candidates, HostName recordName) where T : class => 
+            FindBestMatch(
+                candidates.ToDictionary(x => x.Key.PunycodeDomain, x => x.Value),
+                recordName.PunycodeDomain);
+
+        /// <summary>
         /// Translate full host name to zone relative name
         /// 
         /// recordName: _acme-challenge.sub.domain.com
@@ -303,6 +319,15 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
             var ret = recordName[..index].TrimEnd('.');
             return string.IsNullOrEmpty(ret) ? "@" : ret;
         }
+
+        /// <summary>
+        /// Overload for strongly typed HostNames
+        /// </summary>
+        /// <param name="zone"></param>
+        /// <param name="recordName"></param>
+        /// <returns></returns>
+        public static string RelativeRecordName(HostName zone, HostName recordName) => 
+            RelativeRecordName(zone.PunycodeDomain, recordName.PunycodeDomain);
 
         /// <summary>
         /// Keep track of which records are created, so that they can be deleted later

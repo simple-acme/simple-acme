@@ -1,5 +1,6 @@
 ﻿using Nager.PublicSuffix;
 using Nager.PublicSuffix.RuleProviders;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -72,7 +73,33 @@ namespace PKISharp.WACS.Services
         }
 
         public string GetTLD(string fulldomain) => GetParseResult(fulldomain)?.TopLevelDomain ?? fulldomain;
-        public string GetRegisterableDomain(string fulldomain) => GetParseResult(fulldomain)?.RegistrableDomain ?? fulldomain;
+
+        /// <summary>
+        /// The public suffix list uses Unicode by default
+        /// </summary>
+        /// <param name="host"></param>
+        /// <returns></returns>
+        public string GetRegisterableDomain(string host) => GetRegisterableDomain(HostName.Parse(host)).PunycodeDomain;
+
+        /// <summary>
+        /// Convert _acme-challenge.bla.example.co.uk to example.co.uk
+        /// </summary>
+        /// <param name="host"></param>
+        /// <returns></returns>
+        public HostName GetRegisterableDomain(HostName host)
+        {
+            var parse = GetParseResult(host.UnicodeDomain);
+            if (parse == null)
+            {
+                return host;
+            }
+            var ret = HostName.Parse(parse.RegistrableDomain);
+            if (ret.IsValid)
+            {
+                return ret;
+            }
+            return host;
+        }
 
     }
 }

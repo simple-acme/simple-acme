@@ -1,4 +1,5 @@
 ﻿using PKISharp.WACS.Clients.DNS;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Plugins.Base.Capabilities;
 using PKISharp.WACS.Plugins.Interfaces;
 using PKISharp.WACS.Services;
@@ -29,9 +30,26 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
         /// <param name="token"></param>
         public override async Task<bool> CreateRecord(DnsValidationRecord record)
         {
-            var client = new AcmeDnsClient(_dnsClient, proxy, _log, _settings, input,
-                new Uri(options.BaseUri!), options.Credential, secretService);
-            return await client.Update(record.Context.Identifier, record.Value);
+            if (string.IsNullOrWhiteSpace(options.BaseUri))
+            {
+                _log.Error("Missing BaseUri for acme-dns server");
+                return false;
+            }
+            if (record.Context.Identifier is not DnsIdentifier dns)
+            {
+                _log.Error("This plugin can only be used with DNS identifiers");
+                return false;
+            }
+            var client = new AcmeDnsClient(
+                _dnsClient, 
+                proxy, 
+                _log, 
+                _settings, 
+                input,
+                new Uri(options.BaseUri), 
+                options.Credential, 
+                secretService);
+            return await client.Update(dns.Host, record.Value);
         }
 
         public override Task DeleteRecord(DnsValidationRecord record) => Task.CompletedTask;
