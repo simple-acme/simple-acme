@@ -3,6 +3,7 @@ using Nager.PublicSuffix.RuleProviders;
 using PKISharp.WACS.DomainObjects.Identifiers;
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace PKISharp.WACS.Services
@@ -79,7 +80,18 @@ namespace PKISharp.WACS.Services
         /// </summary>
         /// <param name="host"></param>
         /// <returns></returns>
-        public string GetRegisterableDomain(string host) => GetRegisterableDomain(HostName.Parse(host)).UnicodeDomain;
+        public string GetRegisterableDomain(string host)
+        {
+            var ret = GetRegisterableDomain(HostName.Parse(host));
+            if (host.All(char.IsAscii))
+            {
+                return ret.PunycodeDomain;
+            }
+            else
+            {
+                return ret.UnicodeDomain;
+            }
+        }
 
         /// <summary>
         /// Convert _acme-challenge.bla.example.co.uk to example.co.uk
@@ -88,7 +100,7 @@ namespace PKISharp.WACS.Services
         /// <returns></returns>
         public HostName GetRegisterableDomain(HostName host)
         {
-            var parse = GetParseResult(host.UnicodeDomain);
+            var parse = GetParseResult(host.PunycodeDomain);
             if (parse == null)
             {
                 return host;

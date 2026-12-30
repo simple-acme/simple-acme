@@ -106,7 +106,7 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
                 Assert.HasCount(1, target.Parts);
                 Assert.AreEqual(target.Parts.First().SiteId, siteId);
                 Assert.HasCount(1, target.Parts.First().Identifiers);
-                Assert.AreEqual(target.Parts.First().Identifiers.First().Value, punyHost);
+                Assert.AreEqual(target.Parts.First().Identifiers.First().Value, uniHost);
             }
         }
 
