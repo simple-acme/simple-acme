@@ -39,7 +39,8 @@ namespace PKISharp.WACS.UnitTests.Tests.ValidationPluginTests
             var secretService = new SecretServiceManager(MockContainer.TestScope(), input, plugins, log);
             var psFactory = new ProtectedStringFactory(new MockProtector(), log);
             var argsInput = new ArgumentsInputService(log, optionsParser, input, secretService, psFactory);
-            var x = new ScriptOptionsFactory(log, new MockSettingsService(), argsInput);
+            var settings = new MockSettingsService();
+            var x = new ScriptOptionsFactory(log, settings, new Clients.ScriptClient(log, settings), argsInput);
             return x.Default().Result;
         }
 

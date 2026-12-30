@@ -51,7 +51,7 @@ ZkoLUgEWU5OcCkq5AIpmloeaCTC/vKrlS5M3BvjEmQ==
             var secretService = new SecretServiceManager(MockContainer.TestScope(), input, plugins, log);
             var psFactory = new ProtectedStringFactory(new MockProtector(), log);
             var argsInput = new ArgumentsInputService(log, optionsParser, input, secretService, psFactory);
-            var factory = new CsrOptionsFactory(log, argsInput);
+            var factory = new CsrOptionsFactory(log, new Clients.ScriptClient(log, new MockSettingsService()), argsInput);
             return factory.Default().Result;
         }
 
