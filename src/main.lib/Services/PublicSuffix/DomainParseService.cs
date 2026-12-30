@@ -100,7 +100,7 @@ namespace PKISharp.WACS.Services
         /// <returns></returns>
         public HostName GetRegisterableDomain(HostName host)
         {
-            var parse = GetParseResult(host.PunycodeDomain);
+            var parse = GetParseResult(host.UnicodeDomain);
             if (parse == null)
             {
                 return host;

@@ -20,6 +20,12 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
         [DataRow("frisör.com", "frisör.com")]
         [DataRow("xn--frisr-mua.com", "xn--frisr-mua.com")]
         [DataRow("XN--frisr-mua.com", "xn--frisr-mua.com")]
+        [DataRow("www.例子.公司.cn", "例子.公司.cn")]
+        [DataRow("www.xn--fsqu00a.xn--55qx5d.cn", "xn--fsqu00a.xn--55qx5d.cn")]
+        [DataRow("a.foo.ålesund.no", "foo.ålesund.no")]
+        [DataRow("a.foo.xn--lesund-hua.no", "foo.xn--lesund-hua.no")]
+        [DataRow("a.пример.рф", "пример.рф")]
+        [DataRow("a.xn--e1afmkfd.xn--p1ai", "xn--e1afmkfd.xn--p1ai")]
         public void Nager(string? full, string? registerable)
         {
             var log = new Mock.Services.LogService();
