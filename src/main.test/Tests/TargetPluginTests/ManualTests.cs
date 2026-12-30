@@ -108,12 +108,12 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
         [TestMethod]
         public void UniWildcard()
         {
-            var options = Options($"--host *.经/已經.example.com");
+            var options = Options($"--host *.经已經.example.com");
             Assert.IsNotNull(options);
             if (options != null)
             {
-                Assert.AreEqual("*.经/已經.example.com", options.CommonName);
-                Assert.AreEqual("*.经/已經.example.com", options.AlternativeNames.First());
+                Assert.AreEqual("*.经已經.example.com", options.CommonName);
+                Assert.AreEqual("*.经已經.example.com", options.AlternativeNames.First());
                 var tar = Target(options);
                 Assert.IsNotNull(tar);
                 Assert.IsTrue(validator.IsValid(tar));
@@ -123,12 +123,12 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
         [TestMethod]
         public void UniSubDomain()
         {
-            var options = Options($"--host 经/已經.经/已經.example.com");
+            var options = Options($"--host 经已經.经已經.example.com");
             Assert.IsNotNull(options);
             if (options != null)
             {
-                Assert.AreEqual("经/已經.经/已經.example.com", options.CommonName);
-                Assert.AreEqual("经/已經.经/已經.example.com", options.AlternativeNames.First());
+                Assert.AreEqual("经已經.经已經.example.com", options.CommonName);
+                Assert.AreEqual("经已經.经已經.example.com", options.AlternativeNames.First());
                 var tar = Target(options);
                 Assert.IsNotNull(tar);
                 Assert.IsTrue(validator.IsValid(tar));
@@ -181,11 +181,11 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
         [TestMethod]
         public void CommonNamePuny()
         {
-            var options = Options($"--commonname xn--/-9b3b774gbbb.example.com --host 经/已經.example.com,b.example.com,c.example.com");
+            var options = Options($"--commonname xn--rstz71eb1a.example.com --host 经已經.example.com,b.example.com,c.example.com");
             Assert.IsNotNull(options);
             if (options != null)
             {
-                Assert.AreEqual("经/已經.example.com", options.CommonName);
+                Assert.AreEqual("经已經.example.com", options.CommonName);
                 Assert.HasCount(3, options.AlternativeNames);
                 var tar = Target(options);
                 Assert.IsNotNull(tar);

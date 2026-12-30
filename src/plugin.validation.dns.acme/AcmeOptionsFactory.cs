@@ -1,6 +1,7 @@
 ﻿using PKISharp.WACS.Clients.DNS;
 using PKISharp.WACS.Configuration;
 using PKISharp.WACS.DomainObjects;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Plugins.Base.Factories;
 using PKISharp.WACS.Services;
 using System;
@@ -59,7 +60,12 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
             var identifiers = target.Parts.SelectMany(x => x.Identifiers).Distinct();
             foreach (var identifier in identifiers)
             {
-                var registrationResult = await acmeDnsClient.EnsureRegistration(identifier.Value.Replace("*.", ""), true);
+                if (identifier is not DnsIdentifier dns)
+                {
+                    log.Error("This plugin can only be used with DNS identifiers");
+                    return null;
+                }
+                var registrationResult = await acmeDnsClient.EnsureRegistration(dns.Host, true);
                 if (!registrationResult)
                 {
                     return null;
@@ -81,7 +87,13 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
             var valid = true;
             foreach (var identifier in identifiers)
             {
-                if (!await acmeDnsClient.EnsureRegistration(identifier.Value.Replace("*.", ""), false))
+                if (identifier is not DnsIdentifier dns)
+                {
+                    log.Error("This plugin can only be used with DNS identifiers");
+                    valid = false;
+                    return ret;
+                }
+                if (!await acmeDnsClient.EnsureRegistration(dns.Host, false))
                 {
                     log.Warning("No (valid) acme-dns registration could be found for {identifier}.", identifier);
                     valid = false;

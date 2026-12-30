@@ -44,7 +44,7 @@ namespace PKISharp.WACS.UnitTests.Tests.DnsValidationTests
         {
             //var client = _dnsClient.DefaultClient();
             var auth = _dnsClient.GetAuthority(challengeUri).Result;
-            Assert.AreEqual(auth.Domain, challengeUri);
+            Assert.AreEqual(auth.HostName, challengeUri);
             var tokens = auth.Nameservers.First().GetTxtRecords(challengeUri).Result;
             Assert.IsTrue(tokens.Contains(expectedToken));
         }
@@ -62,7 +62,7 @@ namespace PKISharp.WACS.UnitTests.Tests.DnsValidationTests
             var auth = _dnsClient.GetAuthority(domain).Result;
             //var tokens = auth.Nameservers.First().GetTxtRecords(auth.Domain).Result;
             //Assert.IsTrue(tokens.Any());
-            Assert.AreEqual("86af4f7c-b82c-4b7d-a75b-3feafbabbb2e.auth.acme-dns.io", auth.Domain);
+            Assert.AreEqual("86af4f7c-b82c-4b7d-a75b-3feafbabbb2e.auth.acme-dns.io", auth.HostName);
         }
     }
 }

@@ -40,7 +40,7 @@ namespace PKISharp.WACS.UnitTests.Mock.Clients
                         },
                         new MockBinding()
                         {
-                            Host = HostName.Parse("经/已經.example.com"),
+                            Host = HostName.Parse("经已經.example.com"),
                             Protocol = "http",
                             Port = 80
                         },
@@ -73,7 +73,7 @@ namespace PKISharp.WACS.UnitTests.Mock.Clients
                         },
                         new MockBinding()
                         {
-                            Host = HostName.Parse("经/已經.contoso.com"),
+                            Host = HostName.Parse("经已經.contoso.com"),
                             Protocol = "http",
                             Port = 80
                         },

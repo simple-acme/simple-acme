@@ -1,10 +1,9 @@
 ﻿using DnsClient;
 using DnsClient.Protocol;
-using PKISharp.WACS.Extensions;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Services;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
@@ -57,15 +56,9 @@ namespace PKISharp.WACS.Clients.DNS
             _system = system;
         }
 
-        public async Task<IEnumerable<IPAddress>> GetNameServers(string host)
+        public async Task<IEnumerable<IPAddress>> GetNameServers(HostName host)
         {
-            host = host.TrimEnd('.');
-            _log.Debug("Querying name servers for {part} at {server}", host, IpAddress);
-            var nsResponse = await _lookupClient.QueryAsync(host, QueryType.NS);
-            if (nsResponse.HasError)
-            {
-                _log.Verbose("Error from {server}: {message}", IpAddress, nsResponse.ErrorMessage);
-            }
+            var nsResponse = await Query(host, QueryType.NS);
             var nsRecords = nsResponse.Answers.NsRecords();
             var cnameRecords = nsResponse.Answers.CnameRecords();
             if (!nsRecords.Any() && !cnameRecords.Any())
@@ -108,7 +101,7 @@ namespace PKISharp.WACS.Clients.DNS
             {
                 try
                 {
-                    await GetTxtRecords("www.example.com");
+                    await GetTxtRecords(HostName.Parse("www.example.com"));
                     _connected = true;
                 }
                 catch (Exception ex)
@@ -120,39 +113,26 @@ namespace PKISharp.WACS.Clients.DNS
             return _connected == true;
         }
 
-        public async Task<IEnumerable<string>> GetTxtRecords(string host)
+        public async Task<IEnumerable<string>> GetTxtRecords(HostName host)
         {
-            var txtResult = await _lookupClient.QueryAsync(host, QueryType.TXT);
-            if (txtResult.HasError)
-            {
-                _log.Verbose("Error from {server}: {message}", IpAddress, txtResult.ErrorMessage);
-            }
-            return txtResult.Answers.TxtRecords().
+            var txtResult = await Query(host, QueryType.TXT);
+            return [.. txtResult.Answers.TxtRecords().
                 Where(txtRecord => txtRecord != null).
                 SelectMany(txtRecord => txtRecord.EscapedText).
                 Where(txtRecord => txtRecord != null).
-                OfType<string>().
-                ToList();
+                OfType<string>()];
         }
 
-        public async Task<IEnumerable<IPAddress>> GetIps(string host)
+        public async Task<IEnumerable<IPAddress>> GetIps(HostName host)
         {
             var ret = new List<IPAddress>();
-            var ipv4 = await _lookupClient.QueryAsync(host, QueryType.A);
-            if (ipv4.HasError)
-            {
-                _log.Verbose("Error from {server}: {message}", IpAddress, ipv4.ErrorMessage);
-            }
+            var ipv4 = await Query(host, QueryType.A);
             ret.AddRange(ipv4.Answers.ARecords().
                 Where(aRecord => aRecord != null).
                 Select(aRecord => aRecord.Address).
                 Where(ip => ip != null).
                 OfType<IPAddress>());
-            var ipv6 = await _lookupClient.QueryAsync(host, QueryType.AAAA);
-            if (ipv6.HasError)
-            {
-                _log.Verbose("Error from {server}: {message}", IpAddress, ipv6.ErrorMessage);
-            }
+            var ipv6 = await Query(host, QueryType.AAAA);
             ret.AddRange(ipv6.Answers.AaaaRecords().
                 Where(aRecord => aRecord != null).
                 Select(aRecord => aRecord.Address).
@@ -161,29 +141,35 @@ namespace PKISharp.WACS.Clients.DNS
             return ret;
         }
 
-        public async Task<string?> GetCname(string host)
+        public async Task<HostName?> GetCname(HostName host)
         {
-            var cnames = await _lookupClient.QueryAsync(host, QueryType.CNAME);
-            if (cnames.HasError)
-            {
-                _log.Verbose("Error from {server}: {message}", IpAddress, cnames.ErrorMessage);
-            }
+            var cnames = await Query(host, QueryType.CNAME);
             var cnameRecords = cnames.Answers.CnameRecords();
-            if (cnameRecords.Any())
+            if (!cnameRecords.Any())
             {
-                var canonicalName = cnameRecords.First().CanonicalName.Value;
-                var idn = new IdnMapping();
-                canonicalName = canonicalName.ToLowerInvariant().Trim().TrimEnd('.');
-                canonicalName = idn.GetAscii(canonicalName);
-                // Only accept targets that are regular DNS names.
-                if (!ExternalValue.IsDnsName(canonicalName))
-                {
-                    _log.Warning($"CNAME for {host} at {IpAddress} does not point to a valid DNS name (found: {canonicalName}).");
-                    return null;
-                }
-                return canonicalName;
+                _log.Verbose("CNAME lookup: no results");
+                return null;
             }
-            return null;
+            var canonicalName = cnameRecords.First().CanonicalName.Value;
+            var ret = HostName.Parse(canonicalName);
+            if (!ret.IsValid || ret.IsWildcard)
+            {
+                _log.Verbose("CNAME lookup: invalid CNAME: {ret}", ret);
+                return null;
+            }
+            _log.Verbose("CNAME lookup: {host} points to {ret}", host, ret);
+            return ret;
+        }
+
+        private async Task<IDnsQueryResponse> Query(HostName host, QueryType type)
+        {
+            _log.Verbose("Query {type} records for {host} @ {server}", type, host, IpAddress);
+            var result = await _lookupClient.QueryAsync(host.PunycodeDomain, type);
+            if (result.HasError)
+            {
+                _log.Verbose("Query error: {message}", result.ErrorMessage);
+            }
+            return result;
         }
     }
 }

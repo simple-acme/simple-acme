@@ -14,8 +14,8 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
         public override async Task<bool> CreateRecord(DnsValidationRecord record)
         {
             input.CreateSpace();
-            input.Show("Domain", record.Context.Identifier);
-            input.Show("Record", record.Authority.Domain);
+            input.Show("Domain", record.Context.Identifier.Value);
+            input.Show("Record", record.Authority.HostName.Punycode);
             input.Show("Type", "TXT");
             input.Show("Content", $"\"{record.Value}\"");
             input.Show("Note", "Some DNS managers add quotes automatically. A single set is needed.");
@@ -59,8 +59,8 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
         public override Task DeleteRecord(DnsValidationRecord record)
         {
             input.CreateSpace();
-            input.Show("Domain", record.Context.Identifier);
-            input.Show("Record", record.Authority.Domain);
+            input.Show("Domain", record.Context.Identifier.Value);
+            input.Show("Record", record.Authority.HostName.Punycode);
             input.Show("Type", "TXT");
             input.Show("Content", $"\"{record.Value}\"");
             input.Wait("Please press <Enter> after you've deleted the record");

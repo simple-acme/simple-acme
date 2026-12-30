@@ -26,6 +26,33 @@ namespace PKISharp.WACS.UnitTests.Tests.OrderPluginTests
             Assert.IsNotNull(split);
         }
 
+        /// <summary>
+        /// Hosts below an internationalised public suffix should be split
+        /// by registerable domain, not merged under the suffix itself
+        /// </summary>
+        [TestMethod]
+        public void DomainSplitInternational()
+        {
+            var parts = new TargetPart[] {
+                new([
+                    new DnsIdentifier("a.foo.ålesund.no"),
+                    new DnsIdentifier("b.foo.ålesund.no"),
+                    new DnsIdentifier("a.bar.ålesund.no"),
+                    new DnsIdentifier("a.пример.рф"),
+                    new DnsIdentifier("b.пример.рф")
+                ])
+            };
+            var target = new Target("international", null, parts);
+            var container = MockContainer.TestScope().BeginLifetimeScope(x => x.RegisterType<Domain>());
+            var dps = container.Resolve<DomainParseService>();
+            dps.Initialize().Wait(TestContext.CancellationToken);
+            var split = container.Resolve<Domain>().Split(new Renewal(), target);
+            Assert.AreSequenceEqual(
+            ["foo.ålesund.no", "bar.ålesund.no", "пример.рф"], split.Select(x => x.CacheKeyPart).ToArray());
+            Assert.AreSequenceEqual(
+            [2, 1, 2], split.Select(x => x.Target.Parts.Sum(p => p.Identifiers.Count)).ToArray());
+        }
+
         [TestMethod]
         public void DomainSplitAdvanced()
         {
@@ -96,5 +123,7 @@ namespace PKISharp.WACS.UnitTests.Tests.OrderPluginTests
             ids = prt.Identifiers;
             Assert.Contains(ftp_y_com, ids);
         }
+
+        public TestContext TestContext { get; set; }
     }
 }

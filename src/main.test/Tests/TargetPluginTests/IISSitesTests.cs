@@ -96,7 +96,7 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
         [TestMethod]
         public void CommonNameUni()
         {
-            var commonName = "经/已經.example.com";
+            var commonName = "经已經.example.com";
             var options = Options($"--siteid 1,2 --commonname {commonName}");
             Assert.IsNotNull(options);
             if (options != null)
@@ -113,8 +113,8 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
         [TestMethod]
         public void CommonNamePuny()
         {
-            var punyHost = "xn--/-9b3b774gbbb.example.com";
-            var uniHost = "经/已經.example.com";
+            var punyHost = "xn--rstz71eb1a.example.com";
+            var uniHost = "经已經.example.com";
             var options = Options($"--siteid 1,2 --commonname {punyHost}");
             Assert.IsNotNull(options);
             if (options != null)
@@ -149,13 +149,13 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
         [TestMethod]
         public void ExcludeBindingsPuny()
         {
-            var options = Options($"--siteid 1,2 --excludebindings xn--/-9b3b774gbbb.example.com");
+            var options = Options($"--siteid 1,2 --excludebindings xn--rstz71eb1a.example.com");
             Assert.IsNotNull(options);
             if (options != null)
             {
                 Assert.IsNotNull(options.ExcludeHosts);
                 Assert.AreEqual(1, options.ExcludeHosts?.Count);
-                Assert.AreEqual("经/已經.example.com", options.ExcludeHosts?.First());
+                Assert.AreEqual("经已經.example.com", options.ExcludeHosts?.First());
             }
         }
 
