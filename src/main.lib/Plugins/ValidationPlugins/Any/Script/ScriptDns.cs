@@ -26,6 +26,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
 
         internal Dictionary<string, string?> ReplaceTokens(Identifier identifier, string challenge, bool censor, string token)
         {
+            var value = (identifier as DnsIdentifier)?.Host.Punycode ?? identifier.Value;
             var challengeHost = HostName.Parse(challenge);
             var zoneName = domainParseService.GetRegisterableDomain(challengeHost);
             var nodeName = DnsValidation<Script>.RelativeRecordName(zoneName, challengeHost);
@@ -33,7 +34,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
                 {
                     { "ZoneName", zoneName.Punycode },
                     { "NodeName", nodeName },
-                    { "Identifier", identifier.Value },
+                    { "Identifier", value },
                     { "RecordName", challengeHost.Punycode },
                     { "Token", censor ? "***" : token }
                 };

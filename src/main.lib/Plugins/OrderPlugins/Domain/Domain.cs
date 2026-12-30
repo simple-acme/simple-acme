@@ -29,7 +29,7 @@ namespace PKISharp.WACS.Plugins.OrderPlugins
                     switch (identifier)
                     {
                         case DnsIdentifier dns:
-                            domain = domainParseService.GetRegisterableDomain(dns.Host).PunycodeDomain;
+                            domain = domainParseService.GetRegisterableDomain(dns.Host).UnicodeDomain;
                             break;
                         default:
                             log.Warning("Unsupported identifier type {type}", identifier.Type);

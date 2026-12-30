@@ -102,7 +102,7 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
                 Assert.IsNotNull(target);
                 Assert.IsTrue(validator.IsValid(target));
                 Assert.IsTrue(target.IIS);
-                Assert.AreEqual(target.CommonName?.Value, punyHost);
+                Assert.AreEqual(target.CommonName?.Value, uniHost);
                 Assert.HasCount(1, target.Parts);
                 Assert.AreEqual(target.Parts.First().SiteId, siteId);
                 Assert.HasCount(1, target.Parts.First().Identifiers);

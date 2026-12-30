@@ -152,7 +152,7 @@ namespace PKISharp.WACS.Clients.DNS
             }
             var canonicalName = cnameRecords.First().CanonicalName.Value;
             var ret = HostName.Parse(canonicalName);
-            if (!ret.IsValid && !ret.IsWildcard)
+            if (!ret.IsValid || ret.IsWildcard)
             {
                 _log.Verbose("CNAME lookup: invalid CNAME: {ret}", ret);
                 return null;

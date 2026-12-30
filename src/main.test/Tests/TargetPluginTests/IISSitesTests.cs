@@ -124,7 +124,7 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
                 var target = Target(options);
                 Assert.IsNotNull(target); 
                 Assert.IsTrue(validator.IsValid(target));
-                Assert.AreEqual(target.CommonName?.Value, punyHost);
+                Assert.AreEqual(target.CommonName?.Value, uniHost);
             }
         }
 

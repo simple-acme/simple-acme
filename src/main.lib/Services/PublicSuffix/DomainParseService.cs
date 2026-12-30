@@ -79,7 +79,7 @@ namespace PKISharp.WACS.Services
         /// </summary>
         /// <param name="host"></param>
         /// <returns></returns>
-        public string GetRegisterableDomain(string host) => GetRegisterableDomain(HostName.Parse(host)).PunycodeDomain;
+        public string GetRegisterableDomain(string host) => GetRegisterableDomain(HostName.Parse(host)).UnicodeDomain;
 
         /// <summary>
         /// Convert _acme-challenge.bla.example.co.uk to example.co.uk

@@ -28,9 +28,10 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
 
         internal Dictionary<string, string?> ReplaceTokens(Identifier identifier, string challenge, bool censor, string token)
         {
+            var value = (identifier as DnsIdentifier)?.Host.Punycode ?? identifier.Value;
             return new Dictionary<string, string?>
             {
-                { "Identifier", identifier.Value },
+                { "Identifier", value },
                 { "Path", challenge },
                 { "FileName", challenge.Split(PathSeparator)[^1] },
                 { "Token", censor ? "***" : token }
