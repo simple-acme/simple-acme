@@ -310,7 +310,7 @@ namespace PKISharp.WACS.Clients.Acme
             } 
             catch (AcmeProtocolException ex)
             {
-                log.Error($"Failed to create order: {ex.ProblemDetail ?? ex.Message}");
+                log.Error("Failed to create order: {message:l}", ex.ProblemDetail ?? ex.Message);
             }
             catch (Exception ex)
             {

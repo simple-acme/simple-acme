@@ -49,6 +49,7 @@ namespace PKISharp.WACS.Clients.Acme
         {
             var httpClient = await proxy.GetHttpClient(settings.Acme.ValidateServerCertificate);
             httpClient.BaseAddress = settings.BaseUri;
+            httpClient.MaxResponseContentBufferSize = RequestLogger.MaxResponseSize;
             log.Verbose("Constructing ACME protocol client...");
             var client = new AcmeProtocolClient(httpClient, acmeLogger, usePostAsGet: settings.Acme.PostAsGet);
             client.Directory = await EnsureServiceDirectory(client);
@@ -112,6 +113,7 @@ namespace PKISharp.WACS.Clients.Acme
 
             // Create authorized account
             var httpClient = await proxy.GetHttpClient(settings.Acme.ValidateServerCertificate);
+            httpClient.MaxResponseContentBufferSize = RequestLogger.MaxResponseSize;
             var ret = new AcmeClient(httpClient, log, acmeLogger, settings, _anonymousClient.Directory, account);
             return ret;
         }
@@ -301,7 +303,7 @@ namespace PKISharp.WACS.Clients.Acme
         /// Save a copy of the terms of service to the configuration folder
         /// </summary>
         /// <param name="client"></param>
-        /// <returns>Path to the file, or null when there is no local copy</returns>
+        /// <returns>Path to the file, or null when there is no local copy that is suitable for display</returns>
         private async Task<string?> DownloadTos(AcmeProtocolClient client)
         {
             try
@@ -315,6 +317,13 @@ namespace PKISharp.WACS.Clients.Acme
                 var path = Path.Combine(settings.Client.ConfigurationPath, terms.FileName);
                 log.Verbose("Writing terms of service to {path}", path);
                 await File.WriteAllBytesAsync(path, terms.Content);
+                if (terms.IsHtml)
+                {
+                    // Web pages should be viewed at their original location
+                    // instead of being opened from the local disk
+                    log.Information("Source of the terms of service saved to {path}", path);
+                    return null;
+                }
                 return path;
             }
             catch (Exception ex)

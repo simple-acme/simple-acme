@@ -73,6 +73,7 @@ namespace PKISharp.WACS.Services
             using var httpClient = await proxy.GetHttpClient(settings.Acme.ValidateServerCertificate);
             httpClient.BaseAddress = settings.BaseUri;
             httpClient.Timeout = new TimeSpan(0, 0, 10);
+            httpClient.MaxResponseContentBufferSize = RequestLogger.MaxResponseSize;
             foreach (var url in acmeClientManager.GetDirectorUrls())
             {
                 if (await CheckNetworkUrl(httpClient, url))
@@ -96,12 +97,12 @@ namespace PKISharp.WACS.Services
             }
             catch (HttpRequestException ex)
             {
-                log.Debug($"{{error}}: {ex.Message} ({{status}})", ex.HttpRequestError, (int?)ex.StatusCode ?? -1);
+                log.Debug("{error}: {message:l} ({status})", ex.HttpRequestError, ex.Message, (int?)ex.StatusCode ?? -1);
                 return false;
             }
             catch (Exception ex)
             {
-                log.Debug($"Connection failed: {ex.Message}");
+                log.Debug("Connection failed: {message:l}", ex.Message);
                 return false;
             }
         }

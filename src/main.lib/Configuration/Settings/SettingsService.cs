@@ -133,17 +133,13 @@ namespace PKISharp.WACS.Configuration.Settings
             var baseLevel = _globalSettings.Security.StrictFolderAccessChecks ? VerificationLevel.Strict : VerificationLevel.Basic;
             _log.Verbose("Loading settings for {baseUri}", baseUri);
             _globalSettings.BaseUri = baseUri;
-            var serverSettings = LoadServerSettings(_globalSettings);
-            if (serverSettings != null && !serverSettings.Client.ConfigRoot.StartsWith(_globalSettings.Client.ConfigRoot, pathCompareMode))
+            var serverSettings = LoadServerSettings(_globalSettings) ?? _globalSettings;
+            if (!serverSettings.Client.ConfigRoot.StartsWith(_globalSettings.Client.ConfigRoot, pathCompareMode))
             {
                 if (!_folderHelpers.EnsureFolder(serverSettings.Client.ConfigRoot, "global configuration", baseLevel))
                 {
                     return null;
                 }
-            }
-            else
-            {
-                serverSettings = _globalSettings;
             }
             var serverConfigPath = serverSettings.Client.ConfigurationPath;
             var logPath = serverSettings.Client.LogPath;

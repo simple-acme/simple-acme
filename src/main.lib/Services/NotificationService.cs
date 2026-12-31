@@ -92,7 +92,7 @@ namespace PKISharp.WACS.Services
             {
                 errors.Add("No specific error reason provided.");
             }
-            errors.ForEach(e => _log.Error(e));
+            errors.ForEach(e => _log.Error("{error:l}", e));
 
             // Do not send emails when running interactively      
             if (runLevel.HasFlag(RunLevel.Unattended))

@@ -64,8 +64,7 @@ namespace PKISharp.WACS.Configuration.Settings
             }
 
             var accessInfo = tools.CheckDirectoryAccess(root);
-            var children = root.GetFileSystemInfos("*", SearchOption.AllDirectories);
-            if (children.Length == 0)
+            if (IsEmpty(root))
             {
                 // Harden the ACL completely if the folder is empty,
                 // because we know that no other users should have
@@ -105,13 +104,13 @@ namespace PKISharp.WACS.Configuration.Settings
             }
             if (trusted)
             {
-                log.Error("... owner and access control list verified.", root.FullName);
-                return false;
+                log.Debug("... owner and access control list of {folder} verified.", root.FullName);
+                return true;
             }
 
             var fileMessages = new Dictionary<string, HashSet<string>>();
             var folderMessages = new Dictionary<string, HashSet<string>>();
-            foreach (var child in children)
+            foreach (var child in GetContents(root))
             {
                 if (child is DirectoryInfo di)
                 {
@@ -165,6 +164,55 @@ namespace PKISharp.WACS.Configuration.Settings
                 return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// Folders that we cannot look into are not considered to be empty
+        /// </summary>
+        /// <param name="folder"></param>
+        /// <returns></returns>
+        private static bool IsEmpty(DirectoryInfo folder)
+        {
+            try
+            {
+                return !folder.EnumerateFileSystemInfos().Any();
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Get all files and folders contained in the root. A single folder that is
+        /// not accessible should not prevent the rest from being reviewed.
+        /// </summary>
+        /// <param name="root"></param>
+        /// <returns></returns>
+        private List<FileSystemInfo> GetContents(DirectoryInfo root)
+        {
+            var ret = new List<FileSystemInfo>();
+            var pending = new Stack<DirectoryInfo>([root]);
+            while (pending.TryPop(out var folder))
+            {
+                try
+                {
+                    foreach (var child in folder.GetFileSystemInfos())
+                    {
+                        ret.Add(child);
+                        // Do not follow links, because they may be circular
+                        if (child is DirectoryInfo di && di.LinkTarget == null)
+                        {
+                            pending.Push(di);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Warning("Unable to review contents of {folder}: {message}", folder.FullName, ex.Message);
+                }
+            }
+            return ret;
         }
 
         private static void AddToInventory(Dictionary<string, HashSet<string>> inventory, string key, string path)
