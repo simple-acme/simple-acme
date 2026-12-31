@@ -77,9 +77,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
             {
                 // Determine name
                 var name = string.IsNullOrEmpty(_name) ?
-                    input.CommonName?.Name ?? 
-                    input.SanNames.OfType<DnsIdentifier>().FirstOrDefault()?.Name ?? 
-                    input.SanNames.First().Value :
+                    input.GetFileName(friendlyNameInfo) :
                     friendlyNameInfo.GetIntermediate(_name);
                 name = name.CleanPath();
 

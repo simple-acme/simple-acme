@@ -79,6 +79,11 @@ namespace PKISharp.WACS.Plugins.StorePlugins
 
             foreach (var identifier in converted.SanNames.OfType<DnsIdentifier>())
             {
+                if (!friendlyNameInfo.Identifiers.Contains(identifier))
+                {
+                    _log.Warning("Certificate includes {identifier} which was not requested, not saved to the CentralSsl store", identifier.Value);
+                    continue;
+                }
                 var dest = PathForIdentifier(identifier);
                 _log.Information("Saving certificate to CentralSsl location {dest}", dest);
                 try

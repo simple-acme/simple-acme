@@ -94,9 +94,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 var output = PfxService.GetPfx(protectionMode);
 
                 // Name
-                var certName = input.CommonName?.Name ??
-                    input.SanNames.OfType<DnsIdentifier>().FirstOrDefault()?.Name ??
-                    input.SanNames.First().Value;
+                var certName = input.GetFileName(friendlyNameInfo);
 
                 // Copy all key and cert entries to the new archive
                 var outBc = output.Store;
