@@ -61,7 +61,7 @@ namespace PKISharp.WACS.Services
 
         private void Write(string? text = "", ConsoleColor? color = null)
         {
-            text ??= "";
+            text = LogSanitizer.Text(text ?? "", Green, Reset);
             if (color != null)
             {
                 Console.ForegroundColor = color.Value;

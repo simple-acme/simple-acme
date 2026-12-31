@@ -179,7 +179,7 @@ namespace PKISharp.WACS.Plugins.NotificationPlugins
             }
         }
 
-        private string NotificationHosts(Renewal renewal)
+        internal string NotificationHosts(Renewal renewal)
         {
             var hosts = new List<string>();
             try
@@ -202,7 +202,7 @@ namespace PKISharp.WACS.Plugins.NotificationPlugins
             {
                 return "Unknown";
             }
-            return string.Join(", ", hosts.Distinct());
+            return string.Join(", ", hosts.Distinct().Select(x => HttpUtility.HtmlEncode(x)));
         }
 
 
