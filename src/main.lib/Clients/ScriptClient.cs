@@ -3,6 +3,7 @@ using PKISharp.WACS.Services;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -72,6 +73,18 @@ namespace PKISharp.WACS.Clients
             }
             return ret.ToString();
         }
+
+        /// <summary>
+        /// Clean up free-form text (e.g. error messages from the server) before using
+        /// it as a script parameter. Characters that may have a special meaning for any
+        /// of the supported script types are replaced, so that the result is safe
+        /// regardless of the way that the user has quoted the parameter.
+        /// </summary>
+        /// <param name="value"></param>
+        /// <returns></returns>
+        [return: NotNullIfNotNull(nameof(value))]
+        public static string? SanitizeText(string? value) =>
+            value == null ? null : UnsafeTextRegex().Replace(value, "_").TrimEnd('\\');
 
         /// <summary>
         /// Start .ps1/.exe/.bat/.sh file
@@ -249,5 +262,13 @@ namespace PKISharp.WACS.Clients
 
         [GeneratedRegex("{.+?}")]
         private static partial Regex TokenRegex();
+
+        /// <summary>
+        /// Everything except letters, numbers and harmless punctuation. Modifier
+        /// letters are not allowed either, because Windows converts some of them
+        /// to regular quotes for programs that do not support Unicode.
+        /// </summary>
+        [GeneratedRegex(@"[^\p{L}\p{N} .,:/\\_=?+*~@\[\]-]|\p{IsSpacingModifierLetters}")]
+        private static partial Regex UnsafeTextRegex();
     }
 }

@@ -192,21 +192,14 @@ namespace PKISharp.WACS.Clients.Acme
         private async Task<Account?> SetupAccount(AcmeProtocolClient client, RunLevel runLevel)
         {
             // Accept the terms of service, if defined by the server
-            try
+            var tosUrl = client.Directory?.Meta?.TermsOfService;
+            if (!string.IsNullOrWhiteSpace(tosUrl))
             {
-                var (_, filename, content) = await client.GetTermsOfServiceAsync();
-                log.Verbose("Terms of service downloaded");
-                if (!string.IsNullOrEmpty(filename) && content != null)
+                var tosFile = await DownloadTos(client);
+                if (!await AcceptTos(tosUrl, tosFile, runLevel))
                 {
-                    if (!await AcceptTos(filename, content, runLevel))
-                    {
-                        return null;
-                    }
+                    return null;
                 }
-            }
-            catch (Exception ex)
-            {
-                log.Error(ex, "Error getting terms of service");
             }
 
             var eabRequired = client.Directory?.Meta?.ExternalAccountRequired ?? false;
@@ -305,17 +298,43 @@ namespace PKISharp.WACS.Clients.Acme
         }
 
         /// <summary>
+        /// Save a copy of the terms of service to the configuration folder
+        /// </summary>
+        /// <param name="client"></param>
+        /// <returns>Path to the file, or null when there is no local copy</returns>
+        private async Task<string?> DownloadTos(AcmeProtocolClient client)
+        {
+            try
+            {
+                var terms = await client.GetTermsOfServiceAsync();
+                if (terms?.FileName == null)
+                {
+                    log.Warning("Terms of service not saved, because they are not in a supported format");
+                    return null;
+                }
+                var path = Path.Combine(settings.Client.ConfigurationPath, terms.FileName);
+                log.Verbose("Writing terms of service to {path}", path);
+                await File.WriteAllBytesAsync(path, terms.Content);
+                return path;
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex, "Error getting terms of service");
+                return null;
+            }
+        }
+
+        /// <summary>
         /// Ask the user to accept the terms of service dictated 
         /// by the ACME service operator
         /// </summary>
-        /// <param name="filename"></param>
-        /// <param name="content"></param>
+        /// <param name="url">Location of the terms according to the server</param>
+        /// <param name="file">Local copy of the terms, if available</param>
+        /// <param name="runLevel"></param>
         /// <returns></returns>
-        private async Task<bool> AcceptTos(string filename, byte[] content, RunLevel runLevel)
+        private async Task<bool> AcceptTos(string url, string? file, RunLevel runLevel)
         {
-            var tosPath = Path.Combine(settings.Client.ConfigurationPath, filename);
-            log.Verbose("Writing terms of service to {path}", tosPath);
-            await File.WriteAllBytesAsync(tosPath, content);
+            var tosPath = file ?? url;
             if (arguments.GetArguments<AccountArguments>()?.AcceptTos ?? false)
             {
                 return true;
@@ -328,13 +347,13 @@ namespace PKISharp.WACS.Clients.Acme
             inputService.CreateSpace();
             inputService.Show($"Terms of service", tosPath);
             inputService.CreateSpace();
-            if (await inputService.PromptYesNo($"Open in default application?", false))
+            if (file != null && await inputService.PromptYesNo($"Open in default application?", false))
             {
                 try
                 {
                     Process.Start(new ProcessStartInfo
                     {
-                        FileName = tosPath,
+                        FileName = file,
                         UseShellExecute = true
                     });
                 }

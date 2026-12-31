@@ -62,6 +62,12 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
         /// <exception cref="InvalidOperationException"></exception>
         public async Task<bool> PrepareChallenge(ValidationContext context)
         {
+            // The identifier will be passed to the script
+            if (!context.Identifier.IsValid)
+            {
+                log.Error("[{identifier}] Not a valid identifier", context.Label);
+                throw new InvalidOperationException();
+            }
             if (context.ChallengeDetails is Dns01ChallengeValidationDetails dnsChallenge)
             {
                 lock (_childLock)

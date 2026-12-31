@@ -1,12 +1,20 @@
 ﻿using System;
 using System.Linq;
 using System.Net;
+using System.Net.Sockets;
 
 namespace PKISharp.WACS.DomainObjects.Identifiers
 {
     public class IpIdentifier : Identifier
     {
         public IPAddress IP { get; init; }
+
+        /// <summary>
+        /// The value is always generated from the parsed address, so there is no
+        /// need to look at the text. Addresses that only have a meaning on the
+        /// local machine cannot be validated.
+        /// </summary>
+        public override bool IsValid => IP.AddressFamily != AddressFamily.InterNetworkV6 || IP.ScopeId == 0;
 
         public IpIdentifier(IPAddress value) : base(value.ToString(), IdentifierType.IpAddress) => IP = value;
 

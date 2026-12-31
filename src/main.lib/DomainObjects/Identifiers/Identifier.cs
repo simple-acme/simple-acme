@@ -48,6 +48,13 @@ namespace PKISharp.WACS.DomainObjects.Identifiers
 
         public IdentifierType Type { get; } = identifierType;
         public virtual string Value { get; internal set; } = value;
+
+        /// <summary>
+        /// Value for use outside of our own user interface (e.g. file names and
+        /// script parameters), where Unicode host names may not be supported.
+        /// </summary>
+        public virtual string Name => Value;
+        public virtual bool IsValid => true;
         public override string ToString() => $"{Type}: {Value}";
         public override bool Equals(object? obj) => (obj as Identifier) == this;
         public override int GetHashCode() => ToString().GetHashCode();

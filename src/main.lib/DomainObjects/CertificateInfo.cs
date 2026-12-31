@@ -23,6 +23,7 @@ namespace PKISharp.WACS.DomainObjects
 
         private readonly byte[] _hash;
         private readonly List<Identifier> _san;
+        private readonly Identifier? _commonName;
 
         /// <summary>
         /// Convert certificate to a different protection mode
@@ -74,7 +75,7 @@ namespace PKISharp.WACS.DomainObjects
             var str = Leaf.SubjectDN.CommonName();
             if (!string.IsNullOrWhiteSpace(str))
             {
-                CommonName = new DnsIdentifier(str);
+                _commonName = Identifier.Parse(str);
             }
             _san = Leaf.
                 GetSubjectAlternativeNameExtension().
@@ -162,13 +163,23 @@ namespace PKISharp.WACS.DomainObjects
 
         public IEnumerable<X509Certificate> Intermediates { get; private set; }
 
-        public DnsIdentifier? CommonName { get; private set; }
+        public Identifier? CommonName => _commonName?.IsValid == true ? _commonName : null;
 
         public IEnumerable<Identifier> SanNames => _san;
 
         public byte[] GetHash() => _hash;
 
         public string Thumbprint { get; private set; }
+
+        public void Verify()
+        {
+            // Look at the original common name here, because
+            // the public property hides invalid values
+            if (_commonName?.IsValid == false || _san.Any(name => !name.IsValid))
+            {
+                throw new InvalidOperationException("The certificate contains an invalid identifier.");
+            }
+        }
 
         [GeneratedRegex(".{4}")]
         private static partial Regex IP6Regex();

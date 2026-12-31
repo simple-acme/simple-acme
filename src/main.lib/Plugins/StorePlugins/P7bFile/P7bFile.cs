@@ -66,10 +66,10 @@ namespace PKISharp.WACS.Plugins.StorePlugins
             try
             {
                 var name = string.IsNullOrEmpty(_name) ?
-                        input.CommonName?.Host.Punycode ??
-                        input.SanNames.OfType<DnsIdentifier>().FirstOrDefault()?.Host.Punycode ??
-                        input.SanNames.First().Value :
-                        friendlyNameInfo.GetIntermediate(_name);
+                    input.CommonName?.Name ??
+                    input.SanNames.OfType<DnsIdentifier>().FirstOrDefault()?.Name ??
+                    input.SanNames.First().Value :
+                    friendlyNameInfo.GetIntermediate(_name);
                 var dest = PathForIdentifier(name);
                 var data = input.AsCollection(X509KeyStorageFlags.EphemeralKeySet, _log, _settings).Export(X509ContentType.Pkcs7) ?? throw new Exception();
                 var fi = new FileInfo(dest);
