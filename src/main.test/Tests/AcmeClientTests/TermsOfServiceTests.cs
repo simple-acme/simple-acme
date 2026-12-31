@@ -29,19 +29,21 @@ namespace PKISharp.WACS.UnitTests.Tests.AcmeClientTests
         [DataRow("TOS.PDF", null, ".pdf")]
         [DataRow("\"tos.pdf\"", null, ".pdf")]
         [DataRow("tos.txt", null, ".txt")]
-        [DataRow("tos.html", null, ".html")]
-        [DataRow("", "text/html", ".html")]
+        [DataRow("tos.html", null, ".txt", true)]
+        [DataRow("", "text/html", ".txt", true)]
         [DataRow("terms", "application/pdf", ".pdf")]
         [DataRow("v1.2", "text/plain", ".txt")]
-        [DataRow("tos.exe", "text/html", ".html")]
+        [DataRow("tos.exe", "text/html", ".txt", true)]
         [DataRow("tos.exe", "application/octet-stream", null)]
         [DataRow("evil.renewal.json", "application/json", null)]
         [DataRow("settings.json", null, null)]
         [DataRow("tos.pdf:stream.exe", null, null)]
         [DataRow(null, null, null)]
-        public void FileName(string? serverFileName, string? mediaType, string? extension)
+        public void FileName(string? serverFileName, string? mediaType, string? extension, bool html = false)
         {
-            var name = new TermsOfService(new Uri("https://www.simple-acme.com/"), serverFileName, mediaType, []).FileName;
+            var terms = new TermsOfService(new Uri("https://www.simple-acme.com/"), serverFileName, mediaType, []);
+            var name = terms.FileName;
+            Assert.AreEqual(html, terms.IsHtml);
             if (extension == null)
             {
                 Assert.IsNull(name);
@@ -59,6 +61,7 @@ namespace PKISharp.WACS.UnitTests.Tests.AcmeClientTests
         [DataRow("evil.renewal.json", "application/json", null)]
         [DataRow("evil.renewal.json", "text/plain", ".txt")]
         [DataRow("tos.pdf", "application/pdf", ".pdf")]
+        [DataRow("tos.html", "text/html", ".txt")]
         public async Task Download(string serverFileName, string mediaType, string? extension)
         {
             var root = Path.Combine(Infrastructure.Directory.Temp().FullName, Guid.NewGuid().ToString());
@@ -118,7 +121,7 @@ namespace PKISharp.WACS.UnitTests.Tests.AcmeClientTests
                 Client = new ClientSettings { ConfigurationPath = root }
             });
             // A folder with the same name prevents the file from being saved
-            Directory.CreateDirectory(Path.Combine(settings.Client.ConfigurationPath, $"terms-of-service-{DateTime.Now:yyyy-MM-dd}.html"));
+            Directory.CreateDirectory(Path.Combine(settings.Client.ConfigurationPath, $"terms-of-service-{DateTime.Now:yyyy-MM-dd}.txt"));
             try
             {
                 using var handler = new TosHandler("tos.html", "text/html", status);

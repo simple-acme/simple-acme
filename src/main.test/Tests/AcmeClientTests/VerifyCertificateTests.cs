@@ -10,10 +10,14 @@ using PKISharp.WACS.Configuration.Settings;
 using PKISharp.WACS.DomainObjects;
 using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Plugins.InstallationPlugins;
+using PKISharp.WACS.Plugins.Interfaces;
+using PKISharp.WACS.Plugins.StorePlugins;
 using PKISharp.WACS.Services;
 using PKISharp.WACS.UnitTests.Mock;
 using PKISharp.WACS.UnitTests.Mock.Services;
 using System;
+using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -178,6 +182,77 @@ namespace PKISharp.WACS.UnitTests.Tests.AcmeClientTests
             var parameters = await script.ReplaceParameters("{CertFriendlyName} {4} {OldCertFriendlyName}", null, info, info, false);
             Assert.DoesNotMatchRegex("[\"&$()'{}]", parameters);
             Assert.Contains("calc", parameters);
+        }
+
+        /// <summary>
+        /// Download certificate for example.com
+        /// </summary>
+        private static async Task<(ICertificateInfo Info, Order Order)> Download(ECDsa requestedKey, string pem)
+        {
+            using var handler = new CertificateHandler(pem);
+            using var http = new HttpClient(handler) { BaseAddress = new Uri("https://www.simple-acme.com/") };
+            var log = new Mock.Services.LogService(false);
+            var settings = new MockSettingsService();
+            var account = new PKISharp.WACS.Clients.Acme.Account(
+                new AccountDetails { Kid = "https://www.simple-acme.com/account/1", Payload = new() },
+                new AccountSigner("ES256"));
+            var client = new AcmeClient(http, log, log, settings, new ServiceDirectory { NewNonce = "/nonce" }, account);
+            var service = new CertificateService(log, settings, client, new Mock.Services.InputService([]), new PassthroughCache(), new CertificatePicker(log, settings));
+            var target = new Target(new DnsIdentifier("example.com")) { UserCsrBytes = CreateRequest(requestedKey, "example.com").CreateSigningRequest() };
+            var order = new Order(new Renewal(), target)
+            {
+                Details = new(new AcmeOrder { Status = AcmeClient.OrderValid, Certificate = "/certificate/1" }) { OrderUrl = "/order/1" }
+            };
+            return (await service.RequestCertificate(null, order), order);
+        }
+
+        /// <summary>
+        /// The server may add names to the certificate, but
+        /// is not able to use those to write other files. Names
+        /// chosen by the user cannot refer to other folders either.
+        /// </summary>
+        [TestMethod]
+        [DataRow("centralssl", null, "example.com.pfx")]
+        [DataRow("pfxfile", null, "example.com.pfx")]
+        [DataRow("p7bfile", null, "example.com.p7b")]
+        [DataRow("pemfiles", null, "example.com-chain-full.pem,example.com-chain-only-full.pem,example.com-chain-only.pem,example.com-chain.pem,example.com-crt.pem")]
+        [DataRow("pfxfile", "../sub/custom", "..subcustom.pfx")]
+        [DataRow("pfxfile", "/sub/custom", "subcustom.pfx")]
+        [DataRow("p7bfile", "../sub/custom", "..subcustom.p7b")]
+        [DataRow("pemfiles", "../sub/custom", "..subcustom-chain-full.pem,..subcustom-chain-only-full.pem,..subcustom-chain-only.pem,..subcustom-chain.pem,..subcustom-crt.pem")]
+        public async Task FileNames(string type, string? name, string expected)
+        {
+            var parent = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"wacs-store-{Guid.NewGuid()}"));
+            try
+            {
+                var root = parent.CreateSubdirectory("root");
+                parent.CreateSubdirectory("sub");
+                using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+                using var certificate = CreateRequest(key, "victim.example",
+                    new GeneralName(GeneralName.DnsName, "victim.example"),
+                    new GeneralName(GeneralName.DnsName, "example.com")).
+                    CreateSelfSigned(DateTimeOffset.Now.AddDays(-1), DateTimeOffset.Now.AddDays(1));
+                var (info, order) = await Download(key, certificate.ExportCertificatePem());
+
+                var log = new Mock.Services.LogService(true);
+                var settings = new MockSettingsService();
+                var secrets = MockContainer.TestScope().Resolve<SecretServiceManager>();
+                IStorePlugin store = type switch
+                {
+                    "centralssl" => new CentralSsl(log, settings, new CentralSslOptions { Path = root.FullName }, secrets),
+                    "pfxfile" => new PfxFile(log, settings, new PfxFileOptions { Path = root.FullName, FileName = name }, secrets),
+                    "p7bfile" => new P7bFile(log, settings, new P7bFileOptions { Path = root.FullName, FileName = name }),
+                    _ => new PemFiles(log, settings, new PemFilesOptions { Path = root.FullName, FileName = name }, secrets)
+                };
+                await store.Save(info, order);
+
+                Assert.AreEqual(expected, string.Join(",", root.GetFiles().Select(x => x.Name).Order(StringComparer.Ordinal)));
+                Assert.HasCount(expected.Split(',').Length, parent.GetFiles("*", SearchOption.AllDirectories));
+            }
+            finally
+            {
+                parent.Delete(true);
+            }
         }
 
         private sealed class PassthroughCache : Mock.Services.CacheService, ICacheService

@@ -11,6 +11,7 @@ using PKISharp.WACS.Services.Serialization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
@@ -27,7 +28,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
         ("8f1da72e-f727-49f0-8546-ef69e5ecec32",
         "Script", "Perform validation challenge with your own script",
         Name = "Custom script")]
-    internal class Script(
+    internal partial class Script(
         ScriptOptions options,
         LookupClientProvider dnsClient,
         ILogService log,
@@ -165,9 +166,15 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
             // make a breaking change for .bat or .exe files, so instead escape the 
             // token with double quotes, as Powershell discards the quotes anyway and 
             // thus it's functionally equivalant.
-            if (escapeToken && (args.Contains(" {Token} ") || args.EndsWith(" {Token}")))
-            {
-                args = args.Replace("{Token}", "\"{Token}\"");
+            if (escapeToken)
+            { 
+                foreach (var value in new[] { "Token", "FileName" })
+                {
+                    if (args.Contains($" {{{value}}} ") || args.EndsWith($" {{{value}}}"))
+                    {
+                        args = args.Replace($"{{{value}}}", $"\"{{{value}}}\"");
+                    }
+                }
             }
 
             // Replace tokens in the script
