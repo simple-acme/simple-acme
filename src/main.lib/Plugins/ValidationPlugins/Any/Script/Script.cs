@@ -165,17 +165,19 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Any
             // Some tokens start with - which confuses Powershell. We did not want to 
             // make a breaking change for .bat or .exe files, so instead escape the 
             // token with double quotes, as Powershell discards the quotes anyway and 
-            // thus it's functionally equivalant.
+            // thus it's functionally equivalant.   
             if (escapeToken)
             { 
                 foreach (var value in new[] { "Token", "FileName" })
                 {
-                    if (args.Contains($" {{{value}}} ") || args.EndsWith($" {{{value}}}"))
+                    // Only force the quotes in if there are no quotes around it in the first place
+                    if (args.Contains($" {{{value}}} ", StringComparison.OrdinalIgnoreCase) || 
+                        args.EndsWith($" {{{value}}}", StringComparison.OrdinalIgnoreCase))
                     {
-                        args = args.Replace($"{{{value}}}", $"\"{{{value}}}\"");
+                        args = args.Replace($"{{{value}}}", $"\"{{{value}}}\"", StringComparison.OrdinalIgnoreCase);        
                     }
                 }
-            }
+            }   
 
             // Replace tokens in the script
             var replacements = options.ChallengeType == Constants.Http01ChallengeType
