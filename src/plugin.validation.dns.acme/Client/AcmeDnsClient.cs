@@ -180,7 +180,16 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
             }
         }
 
-        private string FileForDomain(HostName domain) => Path.Combine(_dnsConfigPath, $"{domain.PunycodeDomain.CleanPath()}.json");
+        private string FileForDomain(HostName domain)
+        {
+            var path = Path.Combine(_dnsConfigPath, $"{domain.PunycodeDomain.CleanPath()}.json");
+            if (File.Exists(path))
+            {
+                return path;
+            }
+            var legacyPath = Path.Combine(_dnsConfigPath, $"{domain.UnicodeDomain.CleanPath()}.json");
+            return File.Exists(legacyPath) ? legacyPath : path;
+        }
 
         private RegisterResponse? RegistrationForDomain(HostName domain)
         {
