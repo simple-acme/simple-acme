@@ -244,7 +244,7 @@ namespace PKISharp.WACS.Clients
             else if (actualScript.EndsWith(".sh"))
             {
                 actualScript = "sh";
-                actualParameters = $"{script} {parameters}";
+                actualParameters = $"\"{script.Replace("\"", "\\\"")}\" {parameters}";
             }
             var ret = new ProcessStartInfo(actualScript)
             {

@@ -87,12 +87,13 @@ namespace PKISharp.WACS.UnitTests.Tests.InstallationPluginTests
 
         /// <summary>
         /// Environment variables are accepted in the path of the 
-        /// script, so it also has to be started from there
+        /// script, so it also has to be started from there, 
+        /// even when the actual location contains spaces.
         /// </summary>
         private async Task TestVariable(string extension, string content)
         {
             var variable = $"WACS_TEST_{Guid.NewGuid():N}";
-            var root = System.IO.Directory.CreateTempSubdirectory("wacs-script-");
+            var root = System.IO.Directory.CreateTempSubdirectory("wacs script ");
             try
             {
                 Environment.SetEnvironmentVariable(variable, root.FullName);
