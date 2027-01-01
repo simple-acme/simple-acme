@@ -7,6 +7,7 @@ using PKISharp.WACS.Services;
 using PKISharp.WACS.UnitTests.Mock;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
@@ -22,8 +23,15 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
         private readonly Mock.Services.LogService _log = new(false);
         private readonly DirectoryInfo _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"wacs-folder-{Guid.NewGuid()}"));
 
+        private readonly List<string> _junctions = [];
+
         [TestCleanup]
-        public void Cleanup() => _root.Delete(true);
+        public void Cleanup()
+        {
+            // Cannot be deleted recursively after their target is gone
+            _junctions.ForEach(Directory.Delete);
+            _root.Delete(true);
+        }
 
         [TestMethod]
         [DataRow(true, VerificationLevel.Strict, true)]
@@ -74,25 +82,151 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
         [DataRow(null, 3)]
         public void ServerSettings(string? serverSettings, int expected)
         {
+            var uri = new Uri("https://acme.test/");
+            if (serverSettings != null)
+            {
+                var server = _root.CreateSubdirectory(uri.CleanUri()!);
+                File.WriteAllText(Path.Combine(server.FullName, "settings.json"), serverSettings);
+            }
+            WithGlobalSettings($$"""
+                {
+                    "Client": { "ConfigurationPath": {{JsonSerializer.Serialize(_root.FullName)}} },
+                    "Acme": { "DefaultBaseUri": "{{uri}}", "RetryCount": 3 }
+                }
+                """, () =>
+            {
+                var service = new SettingsService(_log, MockContainer.TestScope().Resolve<ArgumentsParser>(), new FolderHelpers(_log, new Tools(true)));
+                Assert.IsTrue(service.Current.Valid);
+                Assert.AreEqual(expected, service.Current.Acme.RetryCount);
+            });
+        }
+
+        [TestMethod]
+        [DataRow("a", "a", true)]
+        [DataRow("a/b/c", "a", true)]
+        [DataRow("a/", "a", true)]
+        [DataRow("a", "a/", true)]
+        [DataRow("a/../a/./b", "a", true)]
+        [DataRow("a", "a/b", false)]
+        [DataRow("ab", "a", false)]
+        [DataRow("a-log/b", "a", false)]
+        [DataRow("a/../b", "a", false)]
+        [DataRow("a/../ab", "a", false)]
+        public void Inside(string path, string parent, bool expected) =>
+            Assert.AreEqual(expected, FolderHelpers.IsInside($"{_root.FullName}/{path}", $"{_root.FullName}/{parent}"));
+
+        [TestMethod]
+        public void InsideCase() =>
+            Assert.AreEqual(OperatingSystem.IsWindows(), FolderHelpers.IsInside(Path.Combine(_root.FullName, "A", "b"), Path.Combine(_root.FullName, "a")));
+
+        [TestMethod]
+        public void InsideRoot()
+        {
+            Assert.IsTrue(FolderHelpers.IsInside(_root.FullName, _root.Root.FullName));
+            Assert.IsTrue(FolderHelpers.IsInside(_root.Root.FullName, _root.Root.FullName));
+            Assert.IsFalse(FolderHelpers.IsInside(_root.Root.FullName, _root.FullName));
+        }
+
+        [TestMethod]
+        public void InsideRelative()
+        {
+            Assert.IsTrue(FolderHelpers.IsInside(Path.Combine("a", "b"), Path.GetFullPath("a")));
+            Assert.IsFalse(FolderHelpers.IsInside("a", _root.FullName));
+        }
+
+        /// <summary>
+        /// Unable to compare, so nothing should be assumed
+        /// </summary>
+        [TestMethod]
+        [DataRow("", "")]
+        [DataRow("a", "")]
+        [DataRow("", "a")]
+        [DataRow("a\0", "a\0")]
+        public void InsideInvalid(string path, string parent) => Assert.IsFalse(FolderHelpers.IsInside(path, parent));
+
+        /// <summary>
+        /// Links are followed, regardless of the level where they are found
+        /// </summary>
+        [TestMethod]
+        public void InsideLink()
+        {
+            var inside = _root.CreateSubdirectory("inside");
+            var outside = _root.CreateSubdirectory("outside");
+            Link(Path.Combine(inside.FullName, "out"), outside.FullName);
+            Link(Path.Combine(inside.FullName, "chain"), Path.Combine(inside.FullName, "out"));
+            Link(Path.Combine(outside.FullName, "in"), inside.FullName);
+            Assert.IsFalse(FolderHelpers.IsInside(Path.Combine(inside.FullName, "out"), inside.FullName));
+            Assert.IsFalse(FolderHelpers.IsInside(Path.Combine(inside.FullName, "out", "new"), inside.FullName));
+            Assert.IsFalse(FolderHelpers.IsInside(Path.Combine(inside.FullName, "chain", "new"), inside.FullName));
+            Assert.IsTrue(FolderHelpers.IsInside(Path.Combine(inside.FullName, "chain", "new"), outside.FullName));
+            Assert.IsTrue(FolderHelpers.IsInside(Path.Combine(outside.FullName, "in", "new"), inside.FullName));
+            Assert.IsTrue(FolderHelpers.IsInside(Path.Combine(inside.FullName, "new"), Path.Combine(outside.FullName, "in")));
+        }
+
+        [TestMethod]
+        public void InsideCircularLink()
+        {
+            var a = Path.Combine(_root.FullName, "a");
+            var b = Path.Combine(_root.FullName, "b");
+            Link(a, b);
+            Link(b, a);
+            Assert.IsFalse(FolderHelpers.IsInside(Path.Combine(a, "test"), a));
+        }
+
+        /// <summary>
+        /// Create a link, using a junction for Windows because
+        /// symbolic links require additional permissions there
+        /// </summary>
+        private void Link(string path, string target)
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                Directory.CreateSymbolicLink(path, target);
+                return;
+            }
+            using var process = Process.Start(new ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", path, target]) { RedirectStandardOutput = true })!;
+            process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            Assert.AreEqual(0, process.ExitCode);
+            _junctions.Add(path);
+        }
+
+        /// <summary>
+        /// Folders are only exempt from verification when
+        /// located inside of one that was already verified
+        /// </summary>
+        [TestMethod]
+        [DataRow("{0}/cache", false)]
+        [DataRow("{0}-cache", true)]
+        [DataRow("{0}/../cache", true)]
+        public void CacheVerification(string cache, bool expected)
+        {
+            var uri = new Uri("https://acme.test/");
+            var tools = new Tools(true);
+            var path = $"{_root.FullName}/{string.Format(cache, uri.CleanUri())}".Replace('/', Path.DirectorySeparatorChar);
+            WithGlobalSettings($$"""
+                {
+                    "Client": { "ConfigurationPath": {{JsonSerializer.Serialize(_root.FullName)}} },
+                    "Cache": { "Path": {{JsonSerializer.Serialize(path)}} },
+                    "Acme": { "DefaultBaseUri": "{{uri}}" }
+                }
+                """, () =>
+            {
+                var service = new SettingsService(_log, MockContainer.TestScope().Resolve<ArgumentsParser>(), new FolderHelpers(_log, tools));
+                Assert.IsTrue(service.Current.Valid);
+            });
+            Assert.Contains(_root.FullName, tools.Checked);
+            Assert.AreEqual(expected, tools.Checked.Contains(Path.GetFullPath(path)));
+        }
+
+        private static void WithGlobalSettings(string content, Action action)
+        {
             var global = Path.Combine(VersionService.SettingsPath, "settings.json");
             var original = File.Exists(global) ? File.ReadAllBytes(global) : null;
             try
             {
-                var uri = new Uri("https://acme.test/");
-                File.WriteAllText(global, $$"""
-                    {
-                        "Client": { "ConfigurationPath": {{JsonSerializer.Serialize(_root.FullName)}} },
-                        "Acme": { "DefaultBaseUri": "{{uri}}", "RetryCount": 3 }
-                    }
-                    """);
-                if (serverSettings != null)
-                {
-                    var server = _root.CreateSubdirectory(uri.CleanUri()!);
-                    File.WriteAllText(Path.Combine(server.FullName, "settings.json"), serverSettings);
-                }
-                var service = new SettingsService(_log, MockContainer.TestScope().Resolve<ArgumentsParser>(), new FolderHelpers(_log, new Tools(true)));
-                Assert.IsTrue(service.Current.Valid);
-                Assert.AreEqual(expected, service.Current.Acme.RetryCount);
+                File.WriteAllText(global, content);
+                action();
             }
             finally
             {

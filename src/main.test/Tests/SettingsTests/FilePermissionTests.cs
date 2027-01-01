@@ -58,15 +58,31 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
         [DataRow(Method.PfxSave, OwnerOnly)]
         [DataRow(Method.PfxSave, GroupWrite)]
         [DataRow(Method.PfxSave, Everyone)]
-        [DataRow(Method.SafeWrite, OwnerOnly)]
-        [DataRow(Method.SafeWrite, GroupWrite)]
-        [DataRow(Method.SafeWrite, Everyone)]
         public async Task ExistingModePreserved(Method method, UnixFileMode mode)
         {
             await Write(method, "a");
             File.SetUnixFileMode(FilePath, mode);
             await Write(method, "b");
             Assert.AreEqual(mode, File.GetUnixFileMode(FilePath));
+        }
+
+        /// <summary>
+        /// SafeWrite replaces the file by a new one, so that
+        /// gets the same permissions as any other new file
+        /// </summary>
+        [TestMethod]
+        [DataRow(OwnerOnly)]
+        [DataRow(GroupWrite)]
+        [DataRow(Everyone)]
+        public async Task SafeWriteResetsMode(UnixFileMode mode)
+        {
+            await Write(Method.SafeWrite, "a");
+            var expected = File.GetUnixFileMode(FilePath);
+            File.SetUnixFileMode(FilePath, mode);
+            await Write(Method.SafeWrite, "b");
+            var actual = File.GetUnixFileMode(FilePath);
+            Assert.AreEqual(expected, actual);
+            Assert.AreEqual(UnixFileMode.None, actual & Others);
         }
 
         /// <summary>

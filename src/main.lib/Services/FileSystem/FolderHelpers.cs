@@ -48,6 +48,64 @@ namespace PKISharp.WACS.Configuration.Settings
             return true;
         }
 
+        /// <summary>
+        /// Test if a folder is the same as, or located (at any level) inside of another 
+        /// folder. Used to decide which folders need to be verified, so when there is any
+        /// doubt about the location, the answer is no.
+        /// </summary>
+        /// <param name="path"></param>
+        /// <param name="parent"></param>
+        /// <returns></returns>
+        internal static bool IsInside(string path, string parent)
+        {
+            var mode = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            try
+            {
+                var realPath = RealPath(path);
+                var realParent = RealPath(parent);
+                // Separator makes sure that C:\Test2 is not considered to be inside of C:\Test
+                var prefix = Path.EndsInDirectorySeparator(realParent) ? realParent : realParent + Path.DirectorySeparatorChar;
+                return realPath.Equals(realParent, mode) || realPath.StartsWith(prefix, mode);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Get the absolute path of a folder, following symbolic links and junctions
+        /// at every level. The folder itself doesn't have to exist (yet).
+        /// </summary>
+        /// <param name="path"></param>
+        /// <returns></returns>
+        /// <exception cref="IOException"></exception>
+        private static string RealPath(string path)
+        {
+            const int maxLinks = 40;
+            var ret = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            for (var i = 0; i < maxLinks; i++)
+            {
+                // Find the link closest to the root
+                var link = default(DirectoryInfo);
+                for (var folder = new DirectoryInfo(ret); folder != null; folder = folder.Parent)
+                {
+                    if (folder.LinkTarget != null)
+                    {
+                        link = folder;
+                    }
+                }
+                if (link == null)
+                {
+                    return ret;
+                }
+                // Replace it with the target, which may contain other links
+                var target = link.ResolveLinkTarget(false)!.FullName;
+                ret = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(target, Path.GetRelativePath(link.FullName, ret))));
+            }
+            throw new IOException($"Too many links in {path}");
+        }
+
         private bool EnsureTrusted(DirectoryInfo root, string label, VerificationLevel level)
         {
             log.Debug("Security check for {label} folder {folder}...", label, root.FullName);

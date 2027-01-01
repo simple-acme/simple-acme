@@ -123,12 +123,11 @@ namespace PKISharp.WACS.Configuration.Settings
         /// <returns></returns>
         private InheritSettings? ForBaseUri(Uri baseUri)
         {
-            var pathCompareMode = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             var baseLevel = _globalSettings.Security.StrictFolderAccessChecks ? VerificationLevel.Strict : VerificationLevel.Basic;
             _log.Verbose("Loading settings for {baseUri}", baseUri);
             _globalSettings.BaseUri = baseUri;
             var serverSettings = LoadServerSettings(_globalSettings) ?? _globalSettings;
-            if (!serverSettings.Client.ConfigRoot.StartsWith(_globalSettings.Client.ConfigRoot, pathCompareMode))
+            if (!IsInside(serverSettings.Client.ConfigRoot, _globalSettings.Client.ConfigRoot))
             {
                 if (!_folderHelpers.EnsureFolder(serverSettings.Client.ConfigRoot, "global configuration", baseLevel))
                 {
@@ -139,9 +138,9 @@ namespace PKISharp.WACS.Configuration.Settings
             var logPath = serverSettings.Client.LogPath;
             var cachePath = serverSettings.Cache.CachePath;
      
-            var serverLevel = serverConfigPath.StartsWith(serverSettings.Client.ConfigRoot, pathCompareMode) ? VerificationLevel.None : baseLevel;
-            var cacheLevel = cachePath.StartsWith(serverConfigPath, pathCompareMode) ? VerificationLevel.None : baseLevel;
-            var logLevel = logPath.StartsWith(serverConfigPath, pathCompareMode) ? VerificationLevel.None : baseLevel;
+            var serverLevel = IsInside(serverConfigPath, serverSettings.Client.ConfigRoot) ? VerificationLevel.None : baseLevel;
+            var cacheLevel = IsInside(cachePath, serverConfigPath) ? VerificationLevel.None : baseLevel;
+            var logLevel = IsInside(logPath, serverConfigPath) ? VerificationLevel.None : baseLevel;
             if (!_folderHelpers.EnsureFolder(serverConfigPath, "server configuration", serverLevel))
             {
                 return null;
