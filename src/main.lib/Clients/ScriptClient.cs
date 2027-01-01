@@ -100,21 +100,21 @@ namespace PKISharp.WACS.Clients
                 logService.Warning("No script configured.");
                 return new ScriptResult() { Success = false };
             }
-            if (!script.ValidFile(logService))
+            if (!script.ValidFile(logService, out var scriptFile))
             {
                 return new ScriptResult() { Success = false };
             }
             if (!string.IsNullOrWhiteSpace(parameters))
             {
-                logService.Information(LogType.All, "Script {script} starting with parameters {parameters}", script, censoredParameters ?? parameters);
+                logService.Information(LogType.All, "Script {script} starting with parameters {parameters}", scriptFile, censoredParameters ?? parameters);
             }
             else
             {
-                logService.Information(LogType.All, "Script {script} starting", script);
+                logService.Information(LogType.All, "Script {script} starting", scriptFile);
             }
 
             // Start process and monitor output/status
-            var psi = CreatePsi(script, parameters);
+            var psi = CreatePsi(scriptFile, parameters);
             using var process = new Process { StartInfo = psi };
             var output = new StringBuilder();
             var ret = new StringBuilder();
@@ -223,12 +223,12 @@ namespace PKISharp.WACS.Clients
         /// <summary>
         /// Create new ProcessStartInfo object based on provided inputs
         /// </summary>
-        /// <param name="script"></param>
+        /// <param name="script">Path with environment variables already expanded</param>
         /// <param name="parameters"></param>
         /// <returns></returns>
         private ProcessStartInfo CreatePsi(string script, string? parameters)
         {
-            var actualScript = Environment.ExpandEnvironmentVariables(script);
+            var actualScript = script;
             var actualParameters = parameters;
             if (actualScript.EndsWith(".ps1"))
             {

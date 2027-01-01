@@ -6,6 +6,8 @@ using PKISharp.WACS.UnitTests.Mock.Services;
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Threading.Tasks;
 
 namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
 {
@@ -60,6 +62,39 @@ ZkoLUgEWU5OcCkq5AIpmloeaCTC/vKrlS5M3BvjEmQ==
             finally
             {
                 File.Delete(tempFile);
+            }
+        }
+
+        /// <summary>
+        /// Environment variables are accepted for both 
+        /// paths, so they also have to be read from there
+        /// </summary>
+        [TestMethod]
+        public async Task VariableInPath()
+        {
+            var variable = $"WACS_TEST_{Guid.NewGuid():N}";
+            var root = Directory.CreateTempSubdirectory("wacs-csr-");
+            try
+            {
+                Environment.SetEnvironmentVariable(variable, root.FullName);
+                using var key = RSA.Create(2048);
+                File.WriteAllText(Path.Combine(root.FullName, "test.csr"), Csr);
+                File.WriteAllText(Path.Combine(root.FullName, "test.key"), key.ExportPkcs8PrivateKeyPem());
+                var csrOptions = new CsrOptions()
+                {
+                    CsrFile = Path.Combine($"%{variable}%", "test.csr"),
+                    PkFile = Path.Combine($"%{variable}%", "test.key")
+                };
+                var log = new Mock.Services.LogService(false);
+                var csrPlugin = new Csr(log, csrOptions, new Clients.ScriptClient(log, new MockSettingsService()));
+                var target = await csrPlugin.Generate();
+                Assert.IsNotNull(target);
+                Assert.IsNotNull(target.PrivateKey);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(variable, null);
+                root.Delete(true);
             }
         }
 

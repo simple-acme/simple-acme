@@ -4,9 +4,11 @@ using PKISharp.WACS.Clients;
 using PKISharp.WACS.Services;
 using PKISharp.WACS.UnitTests.Mock;
 using PKISharp.WACS.UnitTests.Mock.Services;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.Versioning;
+using System.Threading.Tasks;
 
 namespace PKISharp.WACS.UnitTests.Tests.InstallationPluginTests
 {
@@ -82,6 +84,40 @@ namespace PKISharp.WACS.UnitTests.Tests.InstallationPluginTests
             var success = sc.RunScript(psExit.FullName, "", "").Result.Success;
             Assert.IsTrue(success);
         }
+
+        /// <summary>
+        /// Environment variables are accepted in the path of the 
+        /// script, so it also has to be started from there
+        /// </summary>
+        private async Task TestVariable(string extension, string content)
+        {
+            var variable = $"WACS_TEST_{Guid.NewGuid():N}";
+            var root = System.IO.Directory.CreateTempSubdirectory("wacs-script-");
+            try
+            {
+                Environment.SetEnvironmentVariable(variable, root.FullName);
+                File.WriteAllText(Path.Combine(root.FullName, $"test{extension}"), content);
+                var sc = new ScriptClient(log, new MockSettingsService());
+                var result = await sc.RunScript(Path.Combine($"%{variable}%", $"test{extension}"), "world");
+                Assert.IsTrue(result.Success);
+                Assert.AreEqual("hello world", result.Output?.Trim());
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(variable, null);
+                root.Delete(true);
+            }
+        }
+
+        [OSCondition(OperatingSystems.Windows)]
+        [TestMethod]
+        [DataRow(".ps1", "Write-Output \"hello $($args[0])\"")]
+        [DataRow(".bat", "@echo hello %1")]
+        public Task VariableInPathWindows(string extension, string content) => TestVariable(extension, content);
+
+        [OSCondition(OperatingSystems.Linux)]
+        [TestMethod]
+        public Task VariableInPathLinux() => TestVariable(".sh", "echo \"hello $1\"");
 
         [TestMethod]
         [DataRow("{aaa}", "bbb")]

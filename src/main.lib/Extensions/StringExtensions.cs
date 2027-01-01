@@ -104,8 +104,21 @@ namespace PKISharp.WACS.Extensions
         /// <param name="input"></param>
         /// <param name="logService"></param>
         /// <returns></returns>
-        public static bool ValidFile([NotNullWhen(true)] this string? input, ILogService logService)
+        public static bool ValidFile([NotNullWhen(true)] this string? input, ILogService logService) =>
+            input.ValidFile(logService, out _);
+
+        /// <summary>
+        /// Test if string represents a valid file path, and get the 
+        /// path that was tested, i.e. with environment variables expanded. 
+        /// That's the one to use for accessing the file.
+        /// </summary>
+        /// <param name="input"></param>
+        /// <param name="logService"></param>
+        /// <param name="expanded"></param>
+        /// <returns></returns>
+        public static bool ValidFile([NotNullWhen(true)] this string? input, ILogService logService, [NotNullWhen(true)] out string? expanded)
         {
+            expanded = null;
             if (string.IsNullOrWhiteSpace(input))
             {
                 logService.Error("No path specified");
@@ -113,12 +126,14 @@ namespace PKISharp.WACS.Extensions
             }
             try
             {
-                var fi = new FileInfo(Environment.ExpandEnvironmentVariables(input));
+                var path = Environment.ExpandEnvironmentVariables(input);
+                var fi = new FileInfo(path);
                 if (!fi.Exists)
                 {
                     logService.Error("File {path} does not exist", fi.FullName);
                     return false;
                 }
+                expanded = path;
                 return true;
             }
             catch

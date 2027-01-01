@@ -80,7 +80,7 @@ namespace PKISharp.WACS.Plugins.TargetPlugins
                 string pkString;
                 try
                 {
-                    pkString = await File.ReadAllTextAsync(options.PkFile);
+                    pkString = await File.ReadAllTextAsync(Environment.ExpandEnvironmentVariables(options.PkFile));
                 }
                 catch (Exception ex)
                 {
@@ -102,7 +102,7 @@ namespace PKISharp.WACS.Plugins.TargetPlugins
             // Read CSR
             if (!string.IsNullOrEmpty(options.CsrFile))
             {
-                var ret = await File.ReadAllTextAsync(options.CsrFile);
+                var ret = await File.ReadAllTextAsync(Environment.ExpandEnvironmentVariables(options.CsrFile));
                 if (string.IsNullOrWhiteSpace(ret))
                 {
                     throw new InvalidOperationException($"File {options.CsrFile} was empty");

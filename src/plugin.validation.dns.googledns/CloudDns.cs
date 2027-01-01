@@ -34,11 +34,11 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
         protected override async Task<CloudDnsService> CreateClient(HttpClient httpClient)
         {
             GoogleCredential credential;
-            if (!_options.ServiceAccountKeyPath.ValidFile(_log))
+            if (!_options.ServiceAccountKeyPath.ValidFile(_log, out var keyPath))
             {
                 throw new Exception("Configuration error");
             }
-            var sa = await CredentialFactory.FromFileAsync<ServiceAccountCredential>(_options.ServiceAccountKeyPath, CancellationToken.None);
+            var sa = await CredentialFactory.FromFileAsync<ServiceAccountCredential>(keyPath, CancellationToken.None);
             credential = sa.ToGoogleCredential();
             var handler = await _proxy.GetHttpMessageHandler();
             var dnsService = new DnsService(new BaseClientService.Initializer()
