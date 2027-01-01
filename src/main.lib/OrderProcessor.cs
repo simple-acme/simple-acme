@@ -160,8 +160,9 @@ namespace PKISharp.WACS
         /// </summary>
         /// <param name="orderContexts"></param>
         /// <returns></returns>
-        public async Task ProcessOrders(List<OrderContext> orderContexts, RenewResult renewResult)
+        public async Task ProcessOrders(List<OrderContext> orderContexts)
         {
+
             // Process store/install steps
             foreach (var order in orderContexts)
             {
@@ -181,17 +182,12 @@ namespace PKISharp.WACS
                 orderResult.ExpireDate = order.NewCertificate.Leaf.NotAfter;
 
                 // Handle installation and store
-                renewResult.Abort = await ProcessOrder(order);
-                if (renewResult.Abort)
-                {
-                    // Don't process the rest of the orders on abort
-                    break;
-                }
+                await ProcessOrder(order);
 
+                // Don't bother collecting the due date if the order failed,
+                // it will be retried on the next run anyway.
                 if (orderResult.Success == false)
                 {
-                    // Don't bother collecting the due date if the order failed,
-                    // it will be retried on the next run anyway.
                     continue;
                 }
 
@@ -221,22 +217,17 @@ namespace PKISharp.WACS
         /// Run a single order that's part of the renewal 
         /// </summary>
         /// <param name="context"></param>
-        /// <returns>bool: true is abort, false is continue</returns>
-        private async Task<bool> ProcessOrder(OrderContext context)
+        /// <returns>bool: 
+        /// - true is abort (including all other orders),
+        /// - false is continue with the next order
+        /// </returns>
+        private async Task ProcessOrder(OrderContext context)
         {
             try
             {
                 if (context.NewCertificate == null)
                 {
                     throw new InvalidOperationException();
-                }
-
-                // Early escape for testing validation only
-                if (context.Renewal.New &&
-                    context.RunLevel.HasFlag(RunLevel.Test) &&
-                    !await input.PromptYesNo($"[--test] Store and install the certificate for order {context.OrderFriendlyName}?", true))
-                {
-                    return true;
                 }
 
                 // Load the store plugins
@@ -247,12 +238,10 @@ namespace PKISharp.WACS
                 var storeInfo = new Dictionary<Type, StoreInfo>();
                 if (!await HandleStoreAdd(context, context.NewCertificate, storeContexts, storeInfo))
                 {
-                    return false;
+                    return;
                 }
-                if (!await HandleInstall(context, context.NewCertificate, context.PreviousCertificate, storeInfo))
-                {
-                    return false;
-                }
+
+                await HandleInstall(context, context.NewCertificate, context.PreviousCertificate, storeInfo);
 
                 // Success if no (fatal) errors happened during store and install
                 if (context.OrderResult.Success == null)
@@ -271,7 +260,6 @@ namespace PKISharp.WACS
                 var message = exceptionHandler.HandleException(ex);
                 context.OrderResult.AddErrorMessage(message);
             }
-            return false;
         }
 
         /// <summary>
@@ -465,14 +453,13 @@ namespace PKISharp.WACS
         /// <param name="newCertificate"></param>
         /// <param name="previousCertificate"></param>
         /// <returns></returns>
-        private async Task<bool> HandleInstall(
+        private async Task HandleInstall(
             OrderContext context,
             ICertificateInfo newCertificate,
             CertificateInfoCache? previousCertificate,
             Dictionary<Type, StoreInfo> storeInfo)
         {
             // Run installation pluginService(s)
-            var success = true;
             try
             {
                 var installContext = context.Renewal.InstallationPluginOptions.
@@ -496,7 +483,7 @@ namespace PKISharp.WACS
                     if (state.Disabled)
                     {
                         context.OrderResult.AddErrorMessage($"Installation plugin is not available. {state.Reason}");
-                        return false;
+                        continue;
                     }
                     if (!await installationPlugin.Backend.Install(storeInfo, newCertificate, previousCertificate))
                     {
@@ -504,7 +491,6 @@ namespace PKISharp.WACS
                         // something useful, and also we don't want to break compatability for users depending
                         // on scripts that return an error
                         context.OrderResult.AddErrorMessage($"Installation plugin {installationPlugin.Meta.Name} encountered an error");
-                        success = false;
                     }
                 }
             }
@@ -512,9 +498,7 @@ namespace PKISharp.WACS
             {
                 var reason = exceptionHandler.HandleException(ex, "Unable to install certificate");
                 context.OrderResult.AddErrorMessage($"Install failed: {reason}");
-                return false;
             }
-            return success;
         }
 
         /// <summary>
