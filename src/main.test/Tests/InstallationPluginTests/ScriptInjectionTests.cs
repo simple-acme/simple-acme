@@ -75,7 +75,7 @@ namespace PKISharp.WACS.UnitTests.Tests.InstallationPluginTests
                 Script = new ScriptSettings() { PowershellExecutablePath = executable }
             });
             var client = new ScriptClient(log, settings);
-            var script = Path.Combine(Infrastructure.Directory.Temp().FullName, $"{Guid.NewGuid()}.ps1");
+            var script = Path.Join(Infrastructure.Directory.Temp().FullName, $"{Guid.NewGuid()}.ps1");
             File.WriteAllText(script, "\"received $($args.Count)\"");
             try
             {
@@ -122,7 +122,7 @@ namespace PKISharp.WACS.UnitTests.Tests.InstallationPluginTests
         [TestMethod]
         public async Task InvalidCommonNameStillRuns()
         {
-            var path = Path.Combine(Infrastructure.Directory.Temp().FullName, $"{Guid.NewGuid()}.bat");
+            var path = Path.Join(Infrastructure.Directory.Temp().FullName, $"{Guid.NewGuid()}.bat");
             File.WriteAllText(path, "@if not \"%~1\"==\"\" exit /b 1\r\n@if not \"%~2\"==\"x\" exit /b 1\r\n");
             try
             {
@@ -147,9 +147,9 @@ namespace PKISharp.WACS.UnitTests.Tests.InstallationPluginTests
         {
             var id = Guid.NewGuid();
             var temp = Infrastructure.Directory.Temp().FullName;
-            var script = Path.Combine(temp, $"{id}.bat");
-            var received = Path.Combine(temp, $"{id}.txt");
-            var injected = Path.Combine(temp, $"{id}.injected");
+            var script = Path.Join(temp, $"{id}.bat");
+            var received = Path.Join(temp, $"{id}.txt");
+            var injected = Path.Join(temp, $"{id}.injected");
             File.WriteAllText(script, $"@echo %~1> \"{received}\"\r\n");
             try
             {
@@ -184,9 +184,9 @@ namespace PKISharp.WACS.UnitTests.Tests.InstallationPluginTests
         {
             var id = Guid.NewGuid();
             var temp = Infrastructure.Directory.Temp().FullName;
-            var script = Path.Combine(temp, $"{id}.ps1");
-            var received = Path.Combine(temp, $"{id}.txt");
-            var injected = Path.Combine(temp, $"{id}.injected");
+            var script = Path.Join(temp, $"{id}.ps1");
+            var received = Path.Join(temp, $"{id}.txt");
+            var injected = Path.Join(temp, $"{id}.injected");
             File.WriteAllText(script, $"\"$args\" | Out-File '{received}'");
             try
             {

@@ -97,9 +97,9 @@ namespace PKISharp.WACS.UnitTests.Tests.InstallationPluginTests
             try
             {
                 Environment.SetEnvironmentVariable(variable, root.FullName);
-                File.WriteAllText(Path.Combine(root.FullName, $"test{extension}"), content);
+                File.WriteAllText(Path.Join(root.FullName, $"test{extension}"), content);
                 var sc = new ScriptClient(log, new MockSettingsService());
-                var result = await sc.RunScript(Path.Combine($"%{variable}%", $"test{extension}"), "world");
+                var result = await sc.RunScript(Path.Join($"%{variable}%", $"test{extension}"), "world");
                 Assert.IsTrue(result.Success);
                 Assert.AreEqual("hello world", result.Output?.Trim());
             }

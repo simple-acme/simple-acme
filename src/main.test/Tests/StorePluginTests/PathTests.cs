@@ -33,7 +33,7 @@ namespace PKISharp.WACS.UnitTests.Tests.StorePluginTests
         private readonly string _variable = $"WACS_TEST_{Guid.NewGuid():N}";
         private DirectoryInfo _root = null!;
         private DirectoryInfo _store = null!;
-        private string ConfiguredPath => Path.Combine($"%{_variable}%", "certs");
+        private string ConfiguredPath => Path.Join($"%{_variable}%", "certs");
 
         [TestInitialize]
         public void Init()
@@ -99,7 +99,7 @@ namespace PKISharp.WACS.UnitTests.Tests.StorePluginTests
         public async Task SaveExpandsVariables(string type, bool fromSettings, string expected)
         {
             var info = await Create(type, fromSettings).Save(Certificate(), new NameInfo());
-            Assert.IsTrue(File.Exists(Path.Combine(_store.FullName, expected)));
+            Assert.IsTrue(File.Exists(Path.Join(_store.FullName, expected)));
             // Used for {StorePath} in installation scripts
             Assert.AreEqual(_store.FullName, info?.Path);
         }
@@ -128,7 +128,7 @@ namespace PKISharp.WACS.UnitTests.Tests.StorePluginTests
         [DataRow("missing")]
         public void InvalidPathReturnsNothing(string? input)
         {
-            var path = input == "missing" ? Path.Combine(ConfiguredPath, input) : input;
+            var path = input == "missing" ? Path.Join(ConfiguredPath, input) : input;
             Assert.IsFalse(path.ValidPath(new Mocks.LogService(), out var expanded));
             Assert.IsNull(expanded);
         }

@@ -101,7 +101,7 @@ namespace PKISharp.WACS.Configuration.Settings
                 }
                 // Replace it with the target, which may contain other links
                 var target = link.ResolveLinkTarget(false)!.FullName;
-                ret = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(target, Path.GetRelativePath(link.FullName, ret))));
+                ret = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Join(target, Path.GetRelativePath(link.FullName, ret))));
             }
             throw new IOException($"Too many links in {path}");
         }

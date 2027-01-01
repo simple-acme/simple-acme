@@ -71,8 +71,8 @@ namespace PKISharp.WACS.UnitTests.Tests.ValidationPluginTests
 
         public async Task WriteRegistration(Uri uri)
         {
-            var path = Directory.CreateDirectory(Path.Combine(Settings.Client.ConfigurationPath, "acme-dns", uri.CleanUri()));
-            await File.WriteAllTextAsync(Path.Combine(path.FullName, "example.com.json"),
+            var path = Directory.CreateDirectory(Path.Join(Settings.Client.ConfigurationPath, "acme-dns", uri.CleanUri()));
+            await File.WriteAllTextAsync(Path.Join(path.FullName, "example.com.json"),
                 """{"username":"api-user","password":"api-key","subdomain":"subdomain","fulldomain":"subdomain.acme-dns.example"}""");
         }
 

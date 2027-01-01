@@ -63,7 +63,7 @@ namespace PKISharp.WACS.Configuration.Settings.Types
                 var userPath = Get(x => x.Path);
                 if (string.IsNullOrWhiteSpace(userPath))
                 {
-                    return Path.Combine(root.Client.ConfigurationPath, "Certificates");
+                    return Path.Join(root.Client.ConfigurationPath, "Certificates");
                 }
                 return userPath;
             } 

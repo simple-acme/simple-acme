@@ -78,12 +78,12 @@ ZkoLUgEWU5OcCkq5AIpmloeaCTC/vKrlS5M3BvjEmQ==
             {
                 Environment.SetEnvironmentVariable(variable, root.FullName);
                 using var key = RSA.Create(2048);
-                File.WriteAllText(Path.Combine(root.FullName, "test.csr"), Csr);
-                File.WriteAllText(Path.Combine(root.FullName, "test.key"), key.ExportPkcs8PrivateKeyPem());
+                File.WriteAllText(Path.Join(root.FullName, "test.csr"), Csr);
+                File.WriteAllText(Path.Join(root.FullName, "test.key"), key.ExportPkcs8PrivateKeyPem());
                 var csrOptions = new CsrOptions()
                 {
-                    CsrFile = Path.Combine($"%{variable}%", "test.csr"),
-                    PkFile = Path.Combine($"%{variable}%", "test.key")
+                    CsrFile = Path.Join($"%{variable}%", "test.csr"),
+                    PkFile = Path.Join($"%{variable}%", "test.key")
                 };
                 var log = new Mock.Services.LogService(false);
                 var csrPlugin = new Csr(log, csrOptions, new Clients.ScriptClient(log, new MockSettingsService()));

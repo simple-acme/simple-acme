@@ -22,7 +22,7 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
         private const UnixFileMode GroupWrite = OwnerOnly | UnixFileMode.GroupRead | UnixFileMode.GroupWrite;
 
         private DirectoryInfo _root = null!;
-        private string FilePath => Path.Combine(_root.FullName, "test");
+        private string FilePath => Path.Join(_root.FullName, "test");
 
         [TestInitialize]
         public void Init() => _root = Directory.CreateTempSubdirectory("wacs-mode-");

@@ -167,7 +167,7 @@ namespace PKISharp.WACS.Configuration.Settings
         private InheritSettings? LoadServerSettings(InheritSettings global)
         {
             // Load overrides for settings at the server level
-            var settings = new FileInfo(Path.Combine(global.Client.ConfigurationPath, _fileName));
+            var settings = new FileInfo(Path.Join(global.Client.ConfigurationPath, _fileName));
             if (settings.Exists)
             {
                 _log.Verbose("Loading {settingsFileName} from {path}", _fileName, global.Client.ConfigurationPath);
@@ -212,10 +212,10 @@ namespace PKISharp.WACS.Configuration.Settings
         /// <returns></returns>
         private FileInfo? EnsureGlobalSettingsFile()
         {
-            var settings = new FileInfo(Path.Combine(VersionService.SettingsPath, _fileName));
+            var settings = new FileInfo(Path.Join(VersionService.SettingsPath, _fileName));
             if (!settings.Exists)
             {
-                var settingsTemplate = new FileInfo(Path.Combine(VersionService.ResourcePath, TemplateName));
+                var settingsTemplate = new FileInfo(Path.Join(VersionService.ResourcePath, TemplateName));
                 if (!settingsTemplate.Exists)
                 {
                     _log.Warning("Unable to locate {settings} in {path}", TemplateName, VersionService.ResourcePath);

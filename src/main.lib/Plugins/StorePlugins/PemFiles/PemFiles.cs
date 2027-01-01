@@ -178,7 +178,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
         private async Task SavePem(string fileName, string content)
         {
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(content));
-            await new FileInfo(Path.Combine(_path, fileName)).PrivateSave(stream);
+            await new FileInfo(Path.Join(_path, fileName)).PrivateSave(stream);
         }
 
         public Task Delete(ICertificateInfo input, IFriendlyNameInfo friendlyNameInfo) => Task.CompletedTask;

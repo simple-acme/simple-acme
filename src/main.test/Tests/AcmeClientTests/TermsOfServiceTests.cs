@@ -64,7 +64,7 @@ namespace PKISharp.WACS.UnitTests.Tests.AcmeClientTests
         [DataRow("tos.html", "text/html", ".txt")]
         public async Task Download(string serverFileName, string mediaType, string? extension)
         {
-            var root = Path.Combine(Infrastructure.Directory.Temp().FullName, Guid.NewGuid().ToString());
+            var root = Path.Join(Infrastructure.Directory.Temp().FullName, Guid.NewGuid().ToString());
             var settings = new MockSettingsService(new Settings
             {
                 Client = new ClientSettings { ConfigurationPath = root }
@@ -115,13 +115,13 @@ namespace PKISharp.WACS.UnitTests.Tests.AcmeClientTests
         [DataRow(RunLevel.Unattended, "", "", false, HttpStatusCode.OK)]
         public async Task NoLocalCopy(RunLevel runLevel, string commandLine, string answer, bool registers, HttpStatusCode status = HttpStatusCode.NotFound)
         {
-            var root = Path.Combine(Infrastructure.Directory.Temp().FullName, Guid.NewGuid().ToString());
+            var root = Path.Join(Infrastructure.Directory.Temp().FullName, Guid.NewGuid().ToString());
             var settings = new MockSettingsService(new Settings
             {
                 Client = new ClientSettings { ConfigurationPath = root }
             });
             // A folder with the same name prevents the file from being saved
-            Directory.CreateDirectory(Path.Combine(settings.Client.ConfigurationPath, $"terms-of-service-{DateTime.Now:yyyy-MM-dd}.txt"));
+            Directory.CreateDirectory(Path.Join(settings.Client.ConfigurationPath, $"terms-of-service-{DateTime.Now:yyyy-MM-dd}.txt"));
             try
             {
                 using var handler = new TosHandler("tos.html", "text/html", status);

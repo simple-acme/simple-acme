@@ -314,7 +314,7 @@ namespace PKISharp.WACS.Clients.Acme
                     log.Warning("Terms of service not saved, because they are not in a supported format");
                     return null;
                 }
-                var path = Path.Combine(settings.Client.ConfigurationPath, terms.FileName);
+                var path = Path.Join(settings.Client.ConfigurationPath, terms.FileName);
                 log.Verbose("Writing terms of service to {path}", path);
                 await File.WriteAllBytesAsync(path, terms.Content);
                 if (terms.IsHtml)

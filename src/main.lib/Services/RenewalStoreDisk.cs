@@ -147,6 +147,6 @@ namespace PKISharp.WACS.Services
         /// <param name="renewal"></param>
         /// <param name="configPath"></param>
         /// <returns></returns>
-        private static FileInfo RenewalFile(Renewal renewal, string configPath) => new(Path.Combine(configPath, $"{renewal.Id}.renewal.json"));
+        private static FileInfo RenewalFile(Renewal renewal, string configPath) => new(Path.Join(configPath, $"{renewal.Id}.renewal.json"));
     }
 }

@@ -21,7 +21,7 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
     public class FolderTests
     {
         private readonly Mock.Services.LogService _log = new(false);
-        private readonly DirectoryInfo _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"wacs-folder-{Guid.NewGuid()}"));
+        private readonly DirectoryInfo _root = Directory.CreateDirectory(Path.Join(Path.GetTempPath(), $"wacs-folder-{Guid.NewGuid()}"));
 
         private readonly List<string> _junctions = [];
 
@@ -40,7 +40,7 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
         [DataRow(false, VerificationLevel.Basic, true)]
         public void Verification(bool trusted, VerificationLevel level, bool expected)
         {
-            File.WriteAllText(Path.Combine(_root.FullName, "test.txt"), "");
+            File.WriteAllText(Path.Join(_root.FullName, "test.txt"), "");
             Assert.AreEqual(expected, new FolderHelpers(_log, new Tools(trusted)).EnsureFolder(_root.FullName, "test", level));
             Assert.AreEqual(expected, _log.ErrorMessages.IsEmpty);
         }
@@ -86,7 +86,7 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
             if (serverSettings != null)
             {
                 var server = _root.CreateSubdirectory(uri.CleanUri()!);
-                File.WriteAllText(Path.Combine(server.FullName, "settings.json"), serverSettings);
+                File.WriteAllText(Path.Join(server.FullName, "settings.json"), serverSettings);
             }
             WithGlobalSettings($$"""
                 {
@@ -117,7 +117,7 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
 
         [TestMethod]
         public void InsideCase() =>
-            Assert.AreEqual(OperatingSystem.IsWindows(), FolderHelpers.IsInside(Path.Combine(_root.FullName, "A", "b"), Path.Combine(_root.FullName, "a")));
+            Assert.AreEqual(OperatingSystem.IsWindows(), FolderHelpers.IsInside(Path.Join(_root.FullName, "A", "b"), Path.Join(_root.FullName, "a")));
 
         [TestMethod]
         public void InsideRoot()
@@ -130,7 +130,7 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
         [TestMethod]
         public void InsideRelative()
         {
-            Assert.IsTrue(FolderHelpers.IsInside(Path.Combine("a", "b"), Path.GetFullPath("a")));
+            Assert.IsTrue(FolderHelpers.IsInside(Path.Join("a", "b"), Path.GetFullPath("a")));
             Assert.IsFalse(FolderHelpers.IsInside("a", _root.FullName));
         }
 
@@ -152,25 +152,25 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
         {
             var inside = _root.CreateSubdirectory("inside");
             var outside = _root.CreateSubdirectory("outside");
-            Link(Path.Combine(inside.FullName, "out"), outside.FullName);
-            Link(Path.Combine(inside.FullName, "chain"), Path.Combine(inside.FullName, "out"));
-            Link(Path.Combine(outside.FullName, "in"), inside.FullName);
-            Assert.IsFalse(FolderHelpers.IsInside(Path.Combine(inside.FullName, "out"), inside.FullName));
-            Assert.IsFalse(FolderHelpers.IsInside(Path.Combine(inside.FullName, "out", "new"), inside.FullName));
-            Assert.IsFalse(FolderHelpers.IsInside(Path.Combine(inside.FullName, "chain", "new"), inside.FullName));
-            Assert.IsTrue(FolderHelpers.IsInside(Path.Combine(inside.FullName, "chain", "new"), outside.FullName));
-            Assert.IsTrue(FolderHelpers.IsInside(Path.Combine(outside.FullName, "in", "new"), inside.FullName));
-            Assert.IsTrue(FolderHelpers.IsInside(Path.Combine(inside.FullName, "new"), Path.Combine(outside.FullName, "in")));
+            Link(Path.Join(inside.FullName, "out"), outside.FullName);
+            Link(Path.Join(inside.FullName, "chain"), Path.Join(inside.FullName, "out"));
+            Link(Path.Join(outside.FullName, "in"), inside.FullName);
+            Assert.IsFalse(FolderHelpers.IsInside(Path.Join(inside.FullName, "out"), inside.FullName));
+            Assert.IsFalse(FolderHelpers.IsInside(Path.Join(inside.FullName, "out", "new"), inside.FullName));
+            Assert.IsFalse(FolderHelpers.IsInside(Path.Join(inside.FullName, "chain", "new"), inside.FullName));
+            Assert.IsTrue(FolderHelpers.IsInside(Path.Join(inside.FullName, "chain", "new"), outside.FullName));
+            Assert.IsTrue(FolderHelpers.IsInside(Path.Join(outside.FullName, "in", "new"), inside.FullName));
+            Assert.IsTrue(FolderHelpers.IsInside(Path.Join(inside.FullName, "new"), Path.Join(outside.FullName, "in")));
         }
 
         [TestMethod]
         public void InsideCircularLink()
         {
-            var a = Path.Combine(_root.FullName, "a");
-            var b = Path.Combine(_root.FullName, "b");
+            var a = Path.Join(_root.FullName, "a");
+            var b = Path.Join(_root.FullName, "b");
             Link(a, b);
             Link(b, a);
-            Assert.IsFalse(FolderHelpers.IsInside(Path.Combine(a, "test"), a));
+            Assert.IsFalse(FolderHelpers.IsInside(Path.Join(a, "test"), a));
         }
 
         /// <summary>
@@ -221,7 +221,7 @@ namespace PKISharp.WACS.UnitTests.Tests.SettingsTests
 
         private static void WithGlobalSettings(string content, Action action)
         {
-            var global = Path.Combine(VersionService.SettingsPath, "settings.json");
+            var global = Path.Join(VersionService.SettingsPath, "settings.json");
             var original = File.Exists(global) ? File.ReadAllBytes(global) : null;
             try
             {

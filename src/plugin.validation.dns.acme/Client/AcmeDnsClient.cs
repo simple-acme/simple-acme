@@ -39,13 +39,13 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
             _log = log;
             _input = input;
             var configDir = new DirectoryInfo(settings.Client.ConfigurationPath);
-            var legacyPath = Path.Combine(configDir.FullName, "acme-dns", _baseUri.CleanUri());
+            var legacyPath = Path.Join(configDir.FullName, "acme-dns", _baseUri.CleanUri());
             var legacyDirectory = new DirectoryInfo(legacyPath);
             if (!legacyDirectory.Exists)
             {
                 // Go up one level so that multiple ACME servers
                 // can share the same acme-dns registrations
-                var parentPath = Path.Combine(configDir.Parent!.FullName, "acme-dns", _baseUri.CleanUri());
+                var parentPath = Path.Join(configDir.Parent!.FullName, "acme-dns", _baseUri.CleanUri());
                 var parentDirectory = new DirectoryInfo(parentPath);
                 if (!parentDirectory.Exists)
                 {
@@ -182,12 +182,12 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
 
         private string FileForDomain(HostName domain)
         {
-            var path = Path.Combine(_dnsConfigPath, $"{domain.PunycodeDomain.CleanPath()}.json");
+            var path = Path.Join(_dnsConfigPath, $"{domain.PunycodeDomain.CleanPath()}.json");
             if (File.Exists(path))
             {
                 return path;
             }
-            var legacyPath = Path.Combine(_dnsConfigPath, $"{domain.UnicodeDomain.CleanPath()}.json");
+            var legacyPath = Path.Join(_dnsConfigPath, $"{domain.UnicodeDomain.CleanPath()}.json");
             return File.Exists(legacyPath) ? legacyPath : path;
         }
 

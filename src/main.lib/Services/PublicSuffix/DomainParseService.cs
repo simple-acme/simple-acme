@@ -20,7 +20,7 @@ namespace PKISharp.WACS.Services
         private async Task<DomainParser> CreateParser()
         {
             var provider = default(IRuleProvider);
-            var path = Path.Combine(VersionService.ResourcePath, "public_suffix_list.dat");
+            var path = Path.Join(VersionService.ResourcePath, "public_suffix_list.dat");
             try
             {
                 var fileProvider = new LocalFileRuleProvider(path);

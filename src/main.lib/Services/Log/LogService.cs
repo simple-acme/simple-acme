@@ -39,7 +39,7 @@ namespace PKISharp.WACS.Services
         public LogService(bool verbose, bool config)
         {
             // Custom configuration support
-            ConfigurationPath = Path.Combine(VersionService.ResourcePath, "serilog.json");
+            ConfigurationPath = Path.Join(VersionService.ResourcePath, "serilog.json");
 #if DEBUG
             var initialLevel = LogEventLevel.Debug;
 #else
@@ -135,7 +135,7 @@ namespace PKISharp.WACS.Services
         {
             try
             {
-                var defaultPath = Path.Combine(logPath.TrimEnd('\\', '/'), "log-.txt");
+                var defaultPath = Path.Join(logPath.TrimEnd('\\', '/'), "log-.txt");
                 var defaultRollingInterval = RollingInterval.Day;
                 var defaultRetainedFileCountLimit = 120;
                 var fileConfig = new ConfigurationBuilder()

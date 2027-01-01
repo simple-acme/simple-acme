@@ -222,7 +222,7 @@ namespace PKISharp.WACS.UnitTests.Tests.AcmeClientTests
         [DataRow("pemfiles", "../sub/custom", "..subcustom-chain-full.pem,..subcustom-chain-only-full.pem,..subcustom-chain-only.pem,..subcustom-chain.pem,..subcustom-crt.pem")]
         public async Task FileNames(string type, string? name, string expected)
         {
-            var parent = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"wacs-store-{Guid.NewGuid()}"));
+            var parent = Directory.CreateDirectory(Path.Join(Path.GetTempPath(), $"wacs-store-{Guid.NewGuid()}"));
             try
             {
                 var root = parent.CreateSubdirectory("root");

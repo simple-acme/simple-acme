@@ -21,7 +21,7 @@ namespace PKISharp.WACS.Clients.Acme
     internal class OrderManager(ILogService log, ISettings settings, ProtectedStringFactory psFactory)
     {
         private readonly DirectoryInfo _orderPath = settings.Valid ?
-                new DirectoryInfo(Path.Combine(settings.Client.ConfigurationPath, "Orders")) :
+                new DirectoryInfo(Path.Join(settings.Client.ConfigurationPath, "Orders")) :
                 new DirectoryInfo(Directory.GetCurrentDirectory());
         private const string _orderFileExtension = "order.json";
         private const string _orderKeyExtension = "order.keys";
@@ -75,7 +75,7 @@ namespace PKISharp.WACS.Clients.Acme
                 // CsrPlugin from caching the private key on disk.
                 if (string.IsNullOrWhiteSpace(order.KeyPath))
                 {
-                    order.KeyPath = Path.Combine(_orderPath.FullName, $"{cacheKey}.{_orderKeyExtension}");
+                    order.KeyPath = Path.Join(_orderPath.FullName, $"{cacheKey}.{_orderKeyExtension}");
                 }
                 var orderDetails = await GetFromCache(cacheKey, client, runLevel);
                 if (orderDetails != null)
@@ -162,7 +162,7 @@ namespace PKISharp.WACS.Clients.Acme
         /// <param name="path"></param>
         private void DeleteFile(string path)
         {
-            var fileInfo = new FileInfo(Path.Combine(_orderPath.FullName, path));
+            var fileInfo = new FileInfo(Path.Join(_orderPath.FullName, path));
             if (fileInfo.Exists)
             {
                 fileInfo.Delete();
@@ -328,7 +328,7 @@ namespace PKISharp.WACS.Clients.Acme
         private AcmeOrderDetails? FindRecentOrder(string cacheKey)
         {
             DeleteStaleFiles();
-            var fi = new FileInfo(Path.Combine(_orderPath.FullName, $"{cacheKey}.{_orderFileExtension}"));
+            var fi = new FileInfo(Path.Join(_orderPath.FullName, $"{cacheKey}.{_orderFileExtension}"));
             if (!fi.Exists || !IsValid(fi))
             {
                 return null;
@@ -397,7 +397,7 @@ namespace PKISharp.WACS.Clients.Acme
                     _orderPath.Create();
                 }
                 var content = JsonSerializer.Serialize(order, AcmeClientJson.Default.AcmeOrderDetails);
-                var path = Path.Combine(_orderPath.FullName, $"{cacheKey}.{_orderFileExtension}");
+                var path = Path.Join(_orderPath.FullName, $"{cacheKey}.{_orderFileExtension}");
                 await FileInfoExtensions.SafeWrite(path, content);
             }
             catch (Exception ex)

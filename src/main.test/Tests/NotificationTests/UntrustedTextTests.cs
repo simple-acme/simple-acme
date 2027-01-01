@@ -100,7 +100,7 @@ namespace PKISharp.WACS.UnitTests.Tests.NotificationTests
         [TestMethod]
         public async Task EmailHosts()
         {
-            var file = new FileInfo(Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.pfx"));
+            var file = new FileInfo(Path.Join(Path.GetTempPath(), $"{Guid.NewGuid()}.pfx"));
             try
             {
                 await VerifyCertificateTests.CreateCertificate("example.com",
