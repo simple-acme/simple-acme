@@ -127,7 +127,7 @@ namespace PKISharp.WACS.UnitTests.Tests.ValidationPluginTests
             Assert.AreEqual(password, restored.Credential.Password?.Value);
             var uri = new Uri(restored.BaseUri!);
             await context.WriteRegistration(uri);
-            Assert.IsTrue(await context.Client(uri, restored.Credential).Update("example.com", "token"));
+            Assert.IsTrue(await context.Client(uri, restored.Credential).Update(HostName.Parse("example.com"), "token"));
             AcmeDnsTests.AssertAuthorization(context.Handler, password.StartsWith(SecretServiceManager.VaultPrefix)
                 ? "user:secret1" : $"user:{password}");
         }

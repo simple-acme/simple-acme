@@ -52,9 +52,9 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 options.Path :
                 settings.Store.CentralSsl?.DefaultPath;
 
-            if (path != null && path.ValidPath(log))
+            if (path.ValidPath(log, out var expanded))
             {
-                _path = path;
+                _path = expanded;
                 _log.Debug("Using CentralSsl path: {_path}", _path);
             }
             else
@@ -63,7 +63,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
             }
         }
 
-        private string PathForIdentifier(DnsIdentifier identifier) => Path.Combine(_path, $"{identifier.Host.Unicode.Replace("*", "_")}.pfx");
+        private string PathForIdentifier(DnsIdentifier identifier) => Path.Join(_path, $"{identifier.Host.Unicode.CleanPath()}.pfx");
 
         public async Task<StoreInfo?> Save(ICertificateInfo input, IFriendlyNameInfo friendlyNameInfo)
         {
@@ -79,6 +79,11 @@ namespace PKISharp.WACS.Plugins.StorePlugins
 
             foreach (var identifier in converted.SanNames.OfType<DnsIdentifier>())
             {
+                if (!friendlyNameInfo.Identifiers.Contains(identifier))
+                {
+                    _log.Warning("Certificate includes {identifier} which was not requested, not saved to the CentralSsl store", identifier.Value);
+                    continue;
+                }
                 var dest = PathForIdentifier(identifier);
                 _log.Information("Saving certificate to CentralSsl location {dest}", dest);
                 try

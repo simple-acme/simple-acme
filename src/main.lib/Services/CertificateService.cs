@@ -167,6 +167,7 @@ namespace PKISharp.WACS.Services
             {
                 throw new InvalidOperationException("The downloaded certificate has expired.");
             }
+            infoWithoutKey.Verify();
             if (pk != null)
             {
                 var storeWithKey = ParseData(bytes, friendlyName, pk);

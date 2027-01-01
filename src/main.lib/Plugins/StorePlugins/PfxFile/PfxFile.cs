@@ -59,9 +59,9 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 options.Path :
                 settings.Store.PfxFile?.DefaultPath;
 
-            if (path != null && path.ValidPath(log))
+            if (path.ValidPath(log, out var expanded))
             {
-                _path = path;
+                _path = expanded;
                 _log.Debug("Using pfx file path: {_path}", _path);
             }
             else
@@ -70,7 +70,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
             }
         }
 
-        private string PathForIdentifier(string identifier) => Path.Combine(_path, $"{identifier.Replace("*", "_")}.pfx");
+        private string PathForIdentifier(string identifier) => Path.Join(_path, $"{identifier.CleanPath()}.pfx");
 
         /// <summary>
         /// We don't save the certificate immediately for two reasons:
@@ -94,9 +94,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 var output = PfxService.GetPfx(protectionMode);
 
                 // Name
-                var certName = input.CommonName?.Host.Punycode ??
-                       input.SanNames.OfType<DnsIdentifier>().FirstOrDefault()?.Host.Punycode ??
-                       input.SanNames.First().Value;
+                var certName = input.GetFileName(friendlyNameInfo);
 
                 // Copy all key and cert entries to the new archive
                 var outBc = output.Store;

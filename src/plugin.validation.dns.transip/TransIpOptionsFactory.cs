@@ -43,11 +43,11 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
             var keyFile = await arguments.
                 GetString<TransIpArguments>(a => a.PrivateKeyFile).
                 Validate(x => Task.FromResult(x.ValidFile(log)), "file doesn't exist").
-                Validate(async x => await CheckKey(await File.ReadAllTextAsync(x!)), "invalid key").
+                Validate(async x => await CheckKey(await File.ReadAllTextAsync(Environment.ExpandEnvironmentVariables(x!))), "invalid key").
                 GetValue();
 
             var key = keyFile != null
-                ? psFactory.Protect(await File.ReadAllTextAsync(keyFile))
+                ? psFactory.Protect(await File.ReadAllTextAsync(Environment.ExpandEnvironmentVariables(keyFile)))
                 : await PrivateKey.GetValue();
 
             return new TransIpOptions()

@@ -18,6 +18,10 @@ namespace PKISharp.WACS.Configuration.Settings.Types
         /// </summary>
         bool FriendlyNameDateTimeStamp { get; }
         bool AllowDangerousCertificateReparse { get; }
+        /// <summary>
+        /// Gets a value indicating whether strict folder checks are enabled.
+        /// </summary>
+        bool StrictFolderAccessChecks { get; }
     }
 
     internal class InheritSecuritySettings(params IEnumerable<SecuritySettings?> chain) : InheritSettings<SecuritySettings>(chain), ISecuritySettings
@@ -25,6 +29,7 @@ namespace PKISharp.WACS.Configuration.Settings.Types
          public bool EncryptConfig => Get(x => x.EncryptConfig) ?? true;
          public bool FriendlyNameDateTimeStamp => Get(x => x.FriendlyNameDateTimeStamp) ?? true;
          public bool AllowDangerousCertificateReparse => Get(x => x.AllowDangerousCertificateReparse) ?? false;
+         public bool StrictFolderAccessChecks => Get(x => x.StrictFolderAccessChecks) ?? false;
     }
 
     public class SecuritySettings
@@ -45,6 +50,12 @@ namespace PKISharp.WACS.Configuration.Settings.Types
             Description = "Allow dangerous certificate reparsing with disabled limits if initial parsing fails. Only enable if you need compatibility with legacy or non-standard certificates.",
             Warning = "Disabling limits may reduce security. Use only if necessary.")]
         public bool? AllowDangerousCertificateReparse { get; set; }
+
+        [SettingsValue(
+            Default = "true",
+            NullBehaviour = "Equivalent to `false`, to ensure backwards compatibility.",
+            Description = "Check if regular users are excluded from accessing the programs data folders. When set to `false` only warnings are printed.")]
+        public bool? StrictFolderAccessChecks { get; set; }
 
         [SettingsValue(Hidden = true)]
         public bool? PrivateKeyExportable { get; set; }

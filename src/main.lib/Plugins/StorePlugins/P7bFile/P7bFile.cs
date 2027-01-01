@@ -43,9 +43,9 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 options.Path :
                 DefaultPath(settings);
 
-            if (path != null && path.ValidPath(log))
+            if (path.ValidPath(log, out var expanded))
             {
-                _path = path;
+                _path = expanded;
                 _log.Debug("Using p7b file path: {_path}", _path);
             }
             else
@@ -54,7 +54,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
             }
         }
 
-        private string PathForIdentifier(string identifier) => Path.Combine(_path, $"{identifier.Replace("*", "_")}.p7b");
+        private string PathForIdentifier(string identifier) => Path.Join(_path, $"{identifier.CleanPath()}.p7b");
 
         /// <summary>
         /// Save P7B file
@@ -66,17 +66,13 @@ namespace PKISharp.WACS.Plugins.StorePlugins
             try
             {
                 var name = string.IsNullOrEmpty(_name) ?
-                        input.CommonName?.Host.Punycode ??
-                        input.SanNames.OfType<DnsIdentifier>().FirstOrDefault()?.Host.Punycode ??
-                        input.SanNames.First().Value :
-                        friendlyNameInfo.GetIntermediate(_name);
+                    input.GetFileName(friendlyNameInfo) :
+                    friendlyNameInfo.GetIntermediate(_name);
                 var dest = PathForIdentifier(name);
                 var data = input.AsCollection(X509KeyStorageFlags.EphemeralKeySet, _log, _settings).Export(X509ContentType.Pkcs7) ?? throw new Exception();
                 var fi = new FileInfo(dest);
-                using var fs = fi.Open(FileMode.Create);
                 using var stream = new MemoryStream(data);
-                await stream.CopyToAsync(fs);
-                await fs.FlushAsync();
+                await fi.PrivateSave(stream);
                 _log.Information("Updated {fi}", fi.FullName);
             }
             catch (Exception ex)

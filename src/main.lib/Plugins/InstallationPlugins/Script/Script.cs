@@ -49,13 +49,13 @@ namespace PKISharp.WACS.Plugins.InstallationPlugins
                 { "CacheFile", cachedCertificate?.CacheFile.FullName },
                 { "CacheFolder", cachedCertificate?.CacheFile.Directory?.FullName },
                 { "CachePassword", censor ? renewal.PfxPassword?.DisplayValue : renewal.PfxPassword?.Value },
-                { "CertCommonName", newCertificate.CommonName?.Host.Punycode },
-                { "CertFriendlyName", newCertificate.FriendlyName },
+                { "CertCommonName", newCertificate.CommonName?.Name },
+                { "CertFriendlyName", ScriptClient.SanitizeText(newCertificate.FriendlyName) },
                 { "CertThumbprint", newCertificate.Thumbprint },
                 { "StorePath", defaultStoreInfo?.Path },
                 { "StoreType", defaultStoreInfo?.Name },
-                { "OldCertCommonName",oldCertificate?.CommonName?.Host.Punycode },
-                { "OldCertFriendlyName", oldCertificate?.FriendlyName },
+                { "OldCertCommonName",oldCertificate?.CommonName?.Name },
+                { "OldCertFriendlyName", ScriptClient.SanitizeText(oldCertificate?.FriendlyName) },
                 { "OldCertThumbprint", oldCertificate?.Thumbprint }
             };
 

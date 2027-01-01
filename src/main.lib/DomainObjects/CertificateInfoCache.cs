@@ -35,12 +35,13 @@ namespace PKISharp.WACS.DomainObjects
         public X509Certificate Leaf => _inner.Leaf;
         public IEnumerable<X509Certificate> Intermediates => _inner.Intermediates;
         public PfxWrapper Collection => _inner.Collection;
-        public DnsIdentifier? CommonName => _inner.CommonName;
+        public Identifier? CommonName => _inner.CommonName;
         public AsymmetricKeyParameter? PrivateKey => _inner.PrivateKey;
         public IEnumerable<Identifier> SanNames => _inner.SanNames;
         public string FriendlyName => _inner.FriendlyName;
         public string Thumbprint => _inner.Thumbprint;
         public X509Certificate? Root => _inner.Root;
         public byte[] GetHash() => _inner.GetHash();
+        public void Verify() => _inner.Verify();
     }
 }

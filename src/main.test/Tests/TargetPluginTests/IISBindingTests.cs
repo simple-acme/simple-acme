@@ -83,13 +83,13 @@ namespace PKISharp.WACS.UnitTests.Tests.TargetPluginTests
         public void Regular() => TestHost("test.example.com", 1);
 
         [TestMethod]
-        public void IDNUnicode() => TestHost("经/已經.example.com", 1);
+        public void IDNUnicode() => TestHost("经已經.example.com", 1);
 
         [TestMethod]
         public void IDNAscii()
         {
-            var punyHost = "xn--/-9b3b774gbbb.example.com";
-            var uniHost = "经/已經.example.com";
+            var punyHost = "xn--rstz71eb1a.example.com";
+            var uniHost = "经已經.example.com";
             var siteId = 1;
             var result = Options($"--siteid {siteId} --host {punyHost}");
             Assert.IsNotNull(result);

@@ -78,6 +78,20 @@ namespace PKISharp.WACS.Plugins.NotificationPlugins
         /// </summary>
         /// <param name="runLevel"></param>
         /// <param name="renewal"></param>
+        public async Task SendFailure(IEnumerable<MemoryEntry> log)
+        {
+            await _email.Send(
+                $"General program failure",
+                @$"<p>Running the program failed, will retry on next run.</p>
+                {RenderLog(log)}",
+                MessagePriority.Urgent);
+        }
+
+        /// <summary>
+        /// Handle failure notification
+        /// </summary>
+        /// <param name="runLevel"></param>
+        /// <param name="renewal"></param>
         public async Task SendFailure(
             Renewal renewal,
             IEnumerable<MemoryEntry> log,
@@ -165,7 +179,7 @@ namespace PKISharp.WACS.Plugins.NotificationPlugins
             }
         }
 
-        private string NotificationHosts(Renewal renewal)
+        internal string NotificationHosts(Renewal renewal)
         {
             var hosts = new List<string>();
             try
@@ -188,7 +202,7 @@ namespace PKISharp.WACS.Plugins.NotificationPlugins
             {
                 return "Unknown";
             }
-            return string.Join(", ", hosts.Distinct());
+            return string.Join(", ", hosts.Distinct().Select(x => HttpUtility.HtmlEncode(x)));
         }
 
 

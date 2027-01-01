@@ -9,6 +9,12 @@ namespace PKISharp.WACS.Services
     internal class RequestLogger(ILogService log)
     {
         /// <summary>
+        /// Upper limit for responses that are loaded into memory, no
+        /// legitimate response comes anywhere near this size.
+        /// </summary>
+        internal const int MaxResponseSize = 32 * 1024 * 1024;
+
+        /// <summary>
         /// Common pre-send functionality
         /// </summary>
         /// <param name="request"></param>
@@ -53,6 +59,7 @@ namespace PKISharp.WACS.Services
                 var responseType = response.Content.Headers.ContentType?.MediaType ?? "unknown";
                 if (printableTypes.Contains(responseType))
                 {
+                    await response.Content.LoadIntoBufferAsync(MaxResponseSize, cancellationToken);
                     var content = await response.Content.ReadAsStringAsync(cancellationToken);
                     if (!string.IsNullOrWhiteSpace(content))
                     {

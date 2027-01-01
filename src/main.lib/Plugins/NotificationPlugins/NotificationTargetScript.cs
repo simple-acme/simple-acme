@@ -88,6 +88,12 @@ namespace PKISharp.WACS.Plugins.NotificationPlugins
             await RunScript(renewal, log, "failure", errors);
 
         /// <summary>
+        /// Handle failure notification
+        /// </summary>
+        public async Task SendFailure(IEnumerable<MemoryEntry> log) =>
+            await RunScript(null, log, "failure", null);
+
+        /// <summary>
         /// Handle cancel notification
         /// </summary>
         public async Task SendCancel(Renewal renewal) => 
@@ -150,13 +156,16 @@ namespace PKISharp.WACS.Plugins.NotificationPlugins
             {              
                 { "EventType", eventType },
                 { "RenewalId", renewal?.Id ?? "" },
-                { "FriendlyName", renewal?.LastFriendlyName ?? "" },
+                { "FriendlyName", ScriptClient.SanitizeText(renewal?.LastFriendlyName) ?? "" },
                 { "ComputerName", _computerName }
             };
 
             if (errors != null)
             {
-                replacements["Errors"] = string.Join("; ", errors);
+                // May contain raw messages from the server. Do not use a semicolon
+                // as separator, because that would start a new command in PowerShell
+                // when the parameter has not been quoted.
+                replacements["Errors"] = string.Join(", ", errors.Select(e => ScriptClient.SanitizeText(e)));
             }
             else
             {

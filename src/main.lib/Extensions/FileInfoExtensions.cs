@@ -7,6 +7,35 @@ namespace PKISharp.WACS.Extensions
 {
     public static class FileInfoExtensions
     {  
+        /// <summary>
+        /// Save content to a file that should not be accessible to everyone. On Unix
+        /// new files get no permissions for others, where the OS might further restrict
+        /// it based on the umask. Existing files are overwritten in place and therefore
+        /// keep their current permissions and ownership.
+        /// </summary>
+        /// <param name="file"></param>
+        /// <param name="content"></param>
+        /// <returns></returns>
+        public static async Task PrivateSave(this FileInfo file, Stream content)
+        {
+            var options = new FileStreamOptions()
+            {
+                Mode = FileMode.Create,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+                Options = FileOptions.WriteThrough
+            };
+            if (!OperatingSystem.IsWindows())
+            {
+                options.UnixCreateMode =
+                    UnixFileMode.UserRead | UnixFileMode.UserWrite |
+                    UnixFileMode.GroupRead | UnixFileMode.GroupWrite;
+            }
+            using var fileStream = file.Open(options);
+            await content.CopyToAsync(fileStream);
+            await fileStream.FlushAsync();
+        }
+
         public static async Task SafeWrite(string path, string? content)
         {
             var newFile = new FileInfo(path);
@@ -14,7 +43,9 @@ namespace PKISharp.WACS.Extensions
         }
 
         /// <summary>
-        /// Safely write a file to disk
+        /// Safely write a file to disk, keeping a backup until the new content has
+        /// been verified. Only meant for files in the program's own folders, because
+        /// it temporarily creates additional files and replaces the original.
         /// </summary>
         /// <param name="file"></param>
         /// <param name="content"></param>
@@ -32,9 +63,10 @@ namespace PKISharp.WACS.Extensions
 
             string? verify;
             file.Refresh();
+            var stream = new MemoryStream(Encoding.UTF8.GetBytes(content ?? ""));
             if (file.Exists)
             {
-                await WriteToDisk(newFile.FullName, content);
+                await newFile.PrivateSave(stream);
                 verify = await File.ReadAllTextAsync(newFile.FullName);
                 if (verify != content)
                 {
@@ -44,7 +76,7 @@ namespace PKISharp.WACS.Extensions
             }
             else
             {
-                await WriteToDisk(file.FullName, content);
+                await file.PrivateSave(stream);
             }
 
             // Verify if written content can be read back
@@ -65,21 +97,6 @@ namespace PKISharp.WACS.Extensions
             {
                 throw new InvalidOperationException($"Write to {file.FullName} failed");
             }
-        }
-
-        /// <summary>
-        /// Make sure file is fully flushed to disk
-        /// </summary>
-        /// <param name="filePath"></param>
-        /// <param name="fileContent"></param>
-        /// <returns></returns>
-        private static async Task WriteToDisk(string filePath, string? fileContent)
-        {
-            using var fileStream = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough);
-            var data = fileContent != null ? new UTF8Encoding(true).GetBytes(fileContent) : [];
-            await fileStream.WriteAsync(data);
-            await fileStream.FlushAsync();
-            await fileStream.DisposeAsync();
         }
     }
 }

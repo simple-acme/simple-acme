@@ -2,6 +2,7 @@ using ARSoft.Tools.Net;
 using ARSoft.Tools.Net.Dns;
 using ARSoft.Tools.Net.Dns.DynamicUpdate;
 using PKISharp.WACS.Clients.DNS;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Plugins.Base.Capabilities;
 using PKISharp.WACS.Plugins.Interfaces;
 using PKISharp.WACS.Services;
@@ -134,7 +135,7 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Dns
                     }
                     var lookup = await lcp.
                         GetSystemClient().
-                        GetIps(options.ServerHost);
+                        GetIps(HostName.Parse(options.ServerHost));
                     if (!lookup.Any())
                     {
                         throw new Exception($"Unable to find IP for {options.ServerHost}");

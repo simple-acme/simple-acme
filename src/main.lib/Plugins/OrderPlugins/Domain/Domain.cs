@@ -23,30 +23,30 @@ namespace PKISharp.WACS.Plugins.OrderPlugins
             var parts = new Dictionary<string, List<TargetPart>>();
             foreach (var part in target.Parts)
             {
-                foreach (var host in part.GetIdentifiers())
+                foreach (var identifier in part.GetIdentifiers())
                 {
-                    var domain = host.Value;
-                    switch (host)
+                    var domain = identifier.Value;
+                    switch (identifier)
                     {
                         case DnsIdentifier dns:
-                            domain = domainParseService.GetRegisterableDomain(host.Value.TrimStart('.', '*'));
+                            domain = domainParseService.GetRegisterableDomain(dns.Host).UnicodeDomain;
                             break;
                         default:
-                            log.Warning("Unsupported identifier type {type}", host.Type);
+                            log.Warning("Unsupported identifier type {type}", identifier.Type);
                             break;
                     }
-                    var sourceParts = target.Parts.Where(p => p.GetIdentifiers().Contains(host));
+                    var sourceParts = target.Parts.Where(p => p.GetIdentifiers().Contains(identifier));
                     if (!ret.ContainsKey(domain))
                     {
                         var filteredParts = sourceParts.Select(p =>
-                            new TargetPart([host]) {
+                            new TargetPart([identifier]) {
                                 SiteId = p.SiteId, 
                                 SiteType = p.SiteType 
                             }).ToList();
                     
                         var newTarget = new Target(
                             target.FriendlyName,
-                            host is DnsIdentifier dns && dns.Host.IsCommon ? dns : null,
+                            identifier is DnsIdentifier dns && dns.Host.IsCommon ? dns : null,
                             filteredParts);
                         var newOrder = new Order(
                             renewal, 
@@ -64,15 +64,15 @@ namespace PKISharp.WACS.Plugins.OrderPlugins
                             var existingPart = existingParts.Where(x => sourcePart.SiteId == x.SiteId).FirstOrDefault();
                             if (existingPart == null)
                             {
-                                existingPart = new TargetPart([host]) {
+                                existingPart = new TargetPart([identifier]) {
                                     SiteId = sourcePart.SiteId,
                                     SiteType = sourcePart.SiteType
                                 };
                                 existingParts.Add(existingPart);
                             } 
-                            else if (!existingPart.Identifiers.Contains(host))
+                            else if (!existingPart.Identifiers.Contains(identifier))
                             {
-                                existingPart.Identifiers.Add(host);
+                                existingPart.Identifiers.Add(identifier);
                             }
                         }
                     } 

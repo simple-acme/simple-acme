@@ -1,5 +1,7 @@
 ﻿using Org.BouncyCastle.Security;
 using PKISharp.WACS.DomainObjects;
+using PKISharp.WACS.DomainObjects.Identifiers;
+using PKISharp.WACS.Plugins.Interfaces;
 using PKISharp.WACS.Services;
 using System.IO;
 using System.Linq;
@@ -9,6 +11,24 @@ namespace PKISharp.WACS.Extensions
 {
     public static class CertificateInfoExtensions
     {
+        /// <summary>
+        /// Default name for files created from this certificate. Only names that we have
+        /// asked for are eligible, because the server doesn't get to pick the file name.
+        /// </summary>
+        /// <param name="ci"></param>
+        /// <param name="nameInfo"></param>
+        /// <returns></returns>
+        public static string GetFileName(this ICertificateInfo ci, IFriendlyNameInfo nameInfo)
+        {
+            var requested = nameInfo.Identifiers;
+            var match = ci.CommonName != null && requested.Contains(ci.CommonName) ?
+                ci.CommonName :
+                ci.SanNames.OfType<DnsIdentifier>().FirstOrDefault(requested.Contains) ??
+                ci.SanNames.FirstOrDefault(requested.Contains) ??
+                requested.First();
+            return match.Name;
+        }
+
         /// <summary>
         /// Get PFX archive as MemoryStream
         /// </summary>
@@ -41,10 +61,8 @@ namespace PKISharp.WACS.Extensions
         public static async Task<FileInfo> PfxSave(this ICertificateInfo ci, string path, string? password = null)
         {
             var fi = new FileInfo(path);
-            using var fs = fi.Open(FileMode.Create);
             using var stream = PfxStream(ci, password);
-            await stream.CopyToAsync(fs);
-            await fs.FlushAsync();
+            await fi.PrivateSave(stream);
             fi.Refresh();
             return fi;
         }

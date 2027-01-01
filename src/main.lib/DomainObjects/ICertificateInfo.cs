@@ -2,6 +2,7 @@
 using Org.BouncyCastle.X509;
 using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Services;
+using System;
 using System.Collections.Generic;
 
 namespace PKISharp.WACS.DomainObjects
@@ -36,9 +37,10 @@ namespace PKISharp.WACS.DomainObjects
         AsymmetricKeyParameter? PrivateKey { get; }
 
         /// <summary>
-        /// The common name / subject name
+        /// The common name / subject name, null when
+        /// it's missing or not a valid identifier
         /// </summary>
-        DnsIdentifier? CommonName { get; }
+        Identifier? CommonName { get; }
 
         /// <summary>
         /// The Subject Alternative Names (up to 100 for Let's Encrypt)
@@ -61,5 +63,13 @@ namespace PKISharp.WACS.DomainObjects
         /// Leaf certificate thumbprint
         /// </summary>
         string Thumbprint { get; }
+
+        /// <summary>
+        /// Make sure that all identifiers in the certificate (including the
+        /// common name) are well-formed, because they may be used in file
+        /// names, script parameters, etc.
+        /// </summary>
+        /// <exception cref="InvalidOperationException"></exception>
+        void Verify();
     }
 }

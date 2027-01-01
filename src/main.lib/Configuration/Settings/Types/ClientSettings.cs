@@ -24,7 +24,7 @@ namespace PKISharp.WACS.Configuration.Settings.Types
                     // check for possible sub directories with client name
                     // to keep bug-compatible with older releases that
                     // created a subfolder inside of the users chosen config path
-                    var configRootWithClient = Path.Combine(userRoot, ClientName);
+                    var configRootWithClient = Path.Join(userRoot, ClientName);
                     if (Directory.Exists(configRootWithClient))
                     {
                         configRoot = configRootWithClient;
@@ -34,33 +34,33 @@ namespace PKISharp.WACS.Configuration.Settings.Types
                 else if (OperatingSystem.IsWindows() || IsPrivilegedProcess)
                 {
                     var appData = GetFolderPath(SpecialFolder.CommonApplicationData, SpecialFolderOption.DoNotVerify);
-                    return Path.Combine(appData, ClientName);
+                    return Path.Join(appData, ClientName);
                 }
                 else
                 {
                     // For non-elevated Linux we have to fall back to the user directory
                     // These user will not be able to auto-renew.
                     var appData = GetFolderPath(SpecialFolder.LocalApplicationData, SpecialFolderOption.DoNotVerify);
-                    return Path.Combine(appData, ClientName);
+                    return Path.Join(appData, ClientName);
                 }
             }
         }
 
         public string ClientName => Get(x => x.ClientName) ?? VersionService.DefaultClientName;
-        public string ConfigurationPath => Path.Combine(ConfigRoot, root.BaseUri.CleanUri());
-        public string PluginPath => Get(x => x.PluginPath) ?? Path.Combine(ConfigRoot, "plugins");
+        public string ConfigurationPath => Path.Join(ConfigRoot, root.BaseUri.CleanUri());
+        public string PluginPath => Get(x => x.PluginPath) ?? Path.Join(ConfigRoot, "plugins");
         public string LogPath {
             get
             {
                 var userPath = Get(x => x.LogPath);
                 if (string.IsNullOrWhiteSpace(userPath))
                 {
-                    return Path.Combine(ConfigurationPath, "Log");
+                    return Path.Join(ConfigurationPath, "Log");
                 }
                 else
                 {
                     // Create separate logs for each endpoint
-                    return Path.Combine(userPath, root.BaseUri.CleanUri());
+                    return Path.Join(userPath, root.BaseUri.CleanUri());
                 }
             }
         }

@@ -1,7 +1,10 @@
 ﻿using ACMESharp.Protocol;
 using PKISharp.WACS.Clients.Acme;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Plugins.Interfaces;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 
 namespace PKISharp.WACS.DomainObjects
 {
@@ -18,6 +21,8 @@ namespace PKISharp.WACS.DomainObjects
         public Target Target { get; } = target;
         public Renewal Renewal { get; } = renewal;
         public AcmeOrderDetails? Details { get; set; } = null;
+
+        public IReadOnlyCollection<Identifier> Identifiers => [.. Target.Parts.SelectMany(x => x.Identifiers).Distinct()];
 
         public bool? Valid => Details == null ?
             null :

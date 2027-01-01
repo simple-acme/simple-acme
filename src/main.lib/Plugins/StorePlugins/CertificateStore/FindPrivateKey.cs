@@ -36,7 +36,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 log.Warning(ex, "Unable to find private key folder");
                 return null;
             }
-            return new FileInfo(Path.Combine(dir, file));
+            return new FileInfo(Path.Join(dir, file));
         }
 
         private static string GetKeyFileName(X509Certificate2 cert)

@@ -20,7 +20,7 @@ namespace PKISharp.WACS.Services
             public FileCacheProvider(ILogService log, ISettings settings)
             {
                 _log = log;
-                var path = Path.Combine(settings.Client.ConfigurationPath, "public_suffix_list.dat");
+                var path = Path.Join(settings.Client.ConfigurationPath, "public_suffix_list.dat");
                 _file = new FileInfo(path);
             }
 

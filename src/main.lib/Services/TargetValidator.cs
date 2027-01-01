@@ -31,7 +31,7 @@ namespace PKISharp.WACS.Services
                 }
                 if (!target.CommonName.Host.IsCommon)
                 {
-                    log.Error("Common name too long (max {max} chars).", Constants.MaxCommonName);
+                    log.Error("Unsuitable common name.");
                     return false;
                 }
             }

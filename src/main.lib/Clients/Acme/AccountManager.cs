@@ -107,7 +107,7 @@ namespace PKISharp.WACS.Clients.Acme
                 name = name.CleanPath();
                 file = $"{name}.{file}";
             }
-            return Path.Combine(settings.Client.ConfigurationPath, file);
+            return Path.Join(settings.Client.ConfigurationPath, file);
         }
 
         /// <summary>

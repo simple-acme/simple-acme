@@ -38,7 +38,7 @@ namespace PKISharp.WACS.Plugins.TargetPlugins
         private ArgumentResult<string?> ExcludeBindings => arguments.GetString<IISArguments>(x => x.ExcludeBindings);
         private ArgumentResult<string?> CommonName => arguments.
             GetString<IISArguments>(x => x.CommonName).
-            Validate(x => Task.FromResult(x?.Length <= Constants.MaxCommonName), $"Common name too long (max {Constants.MaxCommonName} characters)");
+            Validate(x => Task.FromResult(HostName.Parse(x).IsCommon), $"Unsuitable common name");
 
         /// <summary>
         /// Get settings in interactive mode

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using PKISharp.WACS.DomainObjects.Identifiers;
+using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
@@ -49,9 +50,10 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins
         /// </summary>
         /// <param name="domain"></param>
         /// <returns></returns>
-        internal async Task<ReferenceZone> GetZone(string domain)
+        internal async Task<ReferenceZone> GetZone(HostName domain)
         {
-            return await GetRequest<ReferenceZone>($"https://example.com/api/dns/zone/{WebUtility.UrlEncode(domain)}", "retrieve zone");
+            // TODO: check if your provider uses punycode or not, and adjust the code accordingly.
+            return await GetRequest<ReferenceZone>($"https://example.com/api/dns/zone/{WebUtility.UrlEncode(domain.PunycodeDomain)}", "retrieve zone");
         }
 
         /// <summary>

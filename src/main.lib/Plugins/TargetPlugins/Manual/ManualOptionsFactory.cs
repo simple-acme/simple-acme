@@ -20,7 +20,7 @@ namespace PKISharp.WACS.Plugins.TargetPlugins
 
         private ArgumentResult<string?> Common => arguments.
             GetString<ManualArguments>(x => x.CommonName).
-            Validate(x => Task.FromResult(x?.Length <= Constants.MaxCommonName), $"Common name too long (max {Constants.MaxCommonName} characters)");
+            Validate(x => Task.FromResult(HostName.Parse(x).IsCommon), $"Unsuitable common name");
 
         public override async Task<ManualOptions?> Aquire(IInputService inputService, RunLevel runLevel) => 
             Create(await Host.Interactive(inputService).GetValue());

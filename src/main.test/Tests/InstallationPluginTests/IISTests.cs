@@ -280,11 +280,12 @@ namespace PKISharp.WACS.UnitTests.Tests.InstallationPluginTests
             public IEnumerable<X509Certificate> Intermediates => [];
             public X509Certificate? Root => null;
             public AsymmetricKeyParameter? PrivateKey => null;
-            public DnsIdentifier? CommonName => sanNames.OfType<DnsIdentifier>().FirstOrDefault();
+            public Identifier? CommonName => sanNames.OfType<DnsIdentifier>().FirstOrDefault();
             public IEnumerable<Identifier> SanNames => sanNames;
             public string FriendlyName => "Mock";
             public byte[] GetHash() => hash;
             public string Thumbprint => Convert.ToHexString(hash);
+            public void Verify() { }
         }
     }
 }

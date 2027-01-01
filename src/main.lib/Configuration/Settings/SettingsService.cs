@@ -2,6 +2,7 @@
 using PKISharp.WACS.Services;
 using System;
 using System.IO;
+using static PKISharp.WACS.Configuration.Settings.FolderHelpers;
 
 namespace PKISharp.WACS.Configuration.Settings
 {
@@ -9,16 +10,16 @@ namespace PKISharp.WACS.Configuration.Settings
     {
         private const string _fileName = "settings.json";
         private readonly ILogService _log;
-        private readonly FolderHelpers _folderHelpers;
         private readonly MainArguments? _arguments;
         private readonly InheritSettings _globalSettings = new();
         private readonly InheritSettings _settings = new();
         public ISettings Current => _settings;
+        public readonly FolderHelpers _folderHelpers;
 
-        public SettingsService(ILogService log, ArgumentsParser parser)
+        public SettingsService(ILogService log, ArgumentsParser parser, FolderHelpers folderHelpers)
         {
             _log = log;
-            _folderHelpers = new FolderHelpers(log);
+            _folderHelpers = folderHelpers;
 
             if (!parser.ValidateMain())
             {
@@ -39,6 +40,15 @@ namespace PKISharp.WACS.Configuration.Settings
             _globalSettings = globalSettings;
             _settings = globalSettings;
 
+            // Check this after already setting it so that we can get a notification
+            // out to the user if the folder is not properly configured.
+            if (!_folderHelpers.EnsureFolder(
+                _settings.Client.ConfigRoot, "global configuration",
+                _settings.Security.StrictFolderAccessChecks ? VerificationLevel.Strict : VerificationLevel.Basic))
+            {
+                return;
+            }   
+
             Uri? defaultBaseUri;
             try
             {
@@ -52,7 +62,12 @@ namespace PKISharp.WACS.Configuration.Settings
 
             try
             {
-                _settings = ForBaseUri(defaultBaseUri);
+                var hostSettings = ForBaseUri(defaultBaseUri);
+                if (hostSettings == null)
+                {
+                    return;
+                }
+                _settings = hostSettings;
             }
             catch (Exception ex)
             {
@@ -94,15 +109,6 @@ namespace PKISharp.WACS.Configuration.Settings
                 }
                 return null;
             }
-            try
-            {
-                _folderHelpers.EnsureFolderExists(ret.Client.ConfigRoot, "global configuration", true);
-            }
-            catch (Exception ex)
-            {
-                _log.Error(ex, "Error initializing program");
-                return null;
-            }
             return ret;
         }
 
@@ -115,28 +121,39 @@ namespace PKISharp.WACS.Configuration.Settings
         /// </summary>
         /// <param name="baseUri"></param>
         /// <returns></returns>
-        private InheritSettings ForBaseUri(Uri baseUri)
+        private InheritSettings? ForBaseUri(Uri baseUri)
         {
+            var baseLevel = _globalSettings.Security.StrictFolderAccessChecks ? VerificationLevel.Strict : VerificationLevel.Basic;
             _log.Verbose("Loading settings for {baseUri}", baseUri);
             _globalSettings.BaseUri = baseUri;
-            var settings = LoadServerSettings(_globalSettings);
-            if (settings != null)
+            var serverSettings = LoadServerSettings(_globalSettings) ?? _globalSettings;
+            if (!IsInside(serverSettings.Client.ConfigRoot, _globalSettings.Client.ConfigRoot))
             {
-                _folderHelpers.EnsureFolderExists(settings.Client.ConfigRoot, "global configuration", true);
+                if (!_folderHelpers.EnsureFolder(serverSettings.Client.ConfigRoot, "global configuration", baseLevel))
+                {
+                    return null;
+                }
             }
-            else
+            var serverConfigPath = serverSettings.Client.ConfigurationPath;
+            var logPath = serverSettings.Client.LogPath;
+            var cachePath = serverSettings.Cache.CachePath;
+     
+            var serverLevel = IsInside(serverConfigPath, serverSettings.Client.ConfigRoot) ? VerificationLevel.None : baseLevel;
+            var cacheLevel = IsInside(cachePath, serverConfigPath) ? VerificationLevel.None : baseLevel;
+            var logLevel = IsInside(logPath, serverConfigPath) ? VerificationLevel.None : baseLevel;
+            if (!_folderHelpers.EnsureFolder(serverConfigPath, "server configuration", serverLevel))
             {
-                settings = _globalSettings;
+                return null;
             }
-            var serverConfigPath = settings.Client.ConfigurationPath;
-            var pathCompareMode =
-                OperatingSystem.IsWindows() ?
-                StringComparison.OrdinalIgnoreCase :
-                StringComparison.Ordinal;
-            _folderHelpers.EnsureFolderExists(serverConfigPath, "server configuration", true);
-            _folderHelpers.EnsureFolderExists(settings.Client.LogPath, "log", !settings.Client.LogPath.StartsWith(serverConfigPath, pathCompareMode));
-            _folderHelpers.EnsureFolderExists(settings.Cache.CachePath, "cache", !settings.Cache.CachePath.StartsWith(serverConfigPath, pathCompareMode));
-            return settings;
+            if (!_folderHelpers.EnsureFolder(logPath, "log", logLevel))
+            {
+                return null;
+            }
+            if (!_folderHelpers.EnsureFolder(cachePath, "cache", cacheLevel))
+            {
+                return null;
+            }
+            return serverSettings;
         }
 
         /// <summary>
@@ -150,7 +167,7 @@ namespace PKISharp.WACS.Configuration.Settings
         private InheritSettings? LoadServerSettings(InheritSettings global)
         {
             // Load overrides for settings at the server level
-            var settings = new FileInfo(Path.Combine(global.Client.ConfigurationPath, _fileName));
+            var settings = new FileInfo(Path.Join(global.Client.ConfigurationPath, _fileName));
             if (settings.Exists)
             {
                 _log.Verbose("Loading {settingsFileName} from {path}", _fileName, global.Client.ConfigurationPath);
@@ -195,10 +212,10 @@ namespace PKISharp.WACS.Configuration.Settings
         /// <returns></returns>
         private FileInfo? EnsureGlobalSettingsFile()
         {
-            var settings = new FileInfo(Path.Combine(VersionService.SettingsPath, _fileName));
+            var settings = new FileInfo(Path.Join(VersionService.SettingsPath, _fileName));
             if (!settings.Exists)
             {
-                var settingsTemplate = new FileInfo(Path.Combine(VersionService.ResourcePath, TemplateName));
+                var settingsTemplate = new FileInfo(Path.Join(VersionService.ResourcePath, TemplateName));
                 if (!settingsTemplate.Exists)
                 {
                     _log.Warning("Unable to locate {settings} in {path}", TemplateName, VersionService.ResourcePath);

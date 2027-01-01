@@ -4,6 +4,8 @@ using PKISharp.WACS.Extensions;
 using PKISharp.WACS.UnitTests.Mock;
 using System;
 using System.IO;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace PKISharp.WACS.UnitTests.Tests.JsonTests
 {
@@ -36,6 +38,18 @@ namespace PKISharp.WACS.UnitTests.Tests.JsonTests
             file.SafeWrite(initial).Wait(TestContext.CancellationTokenSource.Token);
             Assert.AreEqual(initial, File.ReadAllText(file.FullName));
             file.SafeWrite(updated).Wait(TestContext.CancellationTokenSource.Token);
+            Assert.AreEqual(updated, File.ReadAllText(file.FullName));
+        }
+
+        [TestMethod]
+        [DataRow("a", "bbbb")]
+        [DataRow("aaaa", "b")]
+        public async Task PrivateSaveOverwrites(string initial, string updated)
+        {
+            var file = new FileInfo(Infrastructure.Directory.Temp().FullName + "\\a.json");
+            await file.PrivateSave(new MemoryStream(Encoding.UTF8.GetBytes(initial)));
+            Assert.AreEqual(initial, File.ReadAllText(file.FullName));
+            await file.PrivateSave(new MemoryStream(Encoding.UTF8.GetBytes(updated)));
             Assert.AreEqual(updated, File.ReadAllText(file.FullName));
         }
 

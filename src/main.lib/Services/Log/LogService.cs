@@ -39,7 +39,7 @@ namespace PKISharp.WACS.Services
         public LogService(bool verbose, bool config)
         {
             // Custom configuration support
-            ConfigurationPath = Path.Combine(VersionService.ResourcePath, "serilog.json");
+            ConfigurationPath = Path.Join(VersionService.ResourcePath, "serilog.json");
 #if DEBUG
             var initialLevel = LogEventLevel.Debug;
 #else
@@ -63,6 +63,7 @@ namespace PKISharp.WACS.Services
 
                 _screenLogger = new LoggerConfiguration()
                     .MinimumLevel.ControlledBy(_levelSwitch)
+                    .Enrich.With<LogSanitizer>()
                     .Enrich.FromLogContext()
                     .Filter.ByIncludingOnly(x => { Dirty = true; return true; })
                     .WriteTo.Console(
@@ -71,6 +72,7 @@ namespace PKISharp.WACS.Services
                     .CreateLogger();
                 _debugScreenLogger = new LoggerConfiguration()
                     .MinimumLevel.ControlledBy(_levelSwitch)
+                    .Enrich.With<LogSanitizer>()
                     .Enrich.FromLogContext()
                     .Filter.ByIncludingOnly(x => { Dirty = true; return true; })
                     .WriteTo.Console(
@@ -89,6 +91,7 @@ namespace PKISharp.WACS.Services
 
             _notificationLogger = new LoggerConfiguration()
                 .MinimumLevel.ControlledBy(_levelSwitch)
+                .Enrich.With<LogSanitizer>()
                 .Enrich.FromLogContext()
                 .WriteTo.Memory(_lines)
                 .CreateLogger();
@@ -132,7 +135,7 @@ namespace PKISharp.WACS.Services
         {
             try
             {
-                var defaultPath = Path.Combine(logPath.TrimEnd('\\', '/'), "log-.txt");
+                var defaultPath = Path.Join(logPath.TrimEnd('\\', '/'), "log-.txt");
                 var defaultRollingInterval = RollingInterval.Day;
                 var defaultRetainedFileCountLimit = 120;
                 var fileConfig = new ConfigurationBuilder()
@@ -163,6 +166,7 @@ namespace PKISharp.WACS.Services
 
                 _diskLogger = new LoggerConfiguration()
                      .MinimumLevel.Verbose()
+                     .Enrich.With<LogSanitizer>()
                      .Enrich.FromLogContext()
                      .Enrich.WithProperty("ProcessId", Environment.ProcessId)
                      .WriteTo.File(
@@ -194,6 +198,7 @@ namespace PKISharp.WACS.Services
 
                 _eventLogger = new LoggerConfiguration()
                     .MinimumLevel.ControlledBy(_levelSwitch)
+                    .Enrich.With<LogSanitizer>()
                     .Enrich.FromLogContext()
                     .WriteTo.EventLog(source, manageEventSource: true)
                     .ReadFrom.Configuration(_eventConfig, new ConfigurationReaderOptions(typeof(LogService).Assembly) { SectionName = "event" })
@@ -263,6 +268,10 @@ namespace PKISharp.WACS.Services
         /// <param name="entry"></param>
         private void Write(LogEntry entry)
         {
+            entry = entry with {
+                message = LogSanitizer.Text(entry.message),
+                ex = LogSanitizer.Wrap(entry.ex)
+            };
             if (entry.type.HasFlag(LogType.Screen))
             {
                 if (_screenLogger != null && _levelSwitch.MinimumLevel >= LogEventLevel.Information)

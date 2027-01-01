@@ -3,6 +3,7 @@ using PKISharp.WACS.Services;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -74,6 +75,18 @@ namespace PKISharp.WACS.Clients
         }
 
         /// <summary>
+        /// Clean up free-form text (e.g. error messages from the server) before using
+        /// it as a script parameter. Characters that may have a special meaning for any
+        /// of the supported script types are replaced, so that the result is safe
+        /// regardless of the way that the user has quoted the parameter.
+        /// </summary>
+        /// <param name="value"></param>
+        /// <returns></returns>
+        [return: NotNullIfNotNull(nameof(value))]
+        public static string? SanitizeText(string? value) =>
+            value == null ? null : UnsafeTextRegex().Replace(value, "_").TrimEnd('\\');
+
+        /// <summary>
         /// Start .ps1/.exe/.bat/.sh file
         /// </summary>
         /// <param name="script"></param>
@@ -87,21 +100,21 @@ namespace PKISharp.WACS.Clients
                 logService.Warning("No script configured.");
                 return new ScriptResult() { Success = false };
             }
-            if (!script.ValidFile(logService))
+            if (!script.ValidFile(logService, out var scriptFile))
             {
                 return new ScriptResult() { Success = false };
             }
             if (!string.IsNullOrWhiteSpace(parameters))
             {
-                logService.Information(LogType.All, "Script {script} starting with parameters {parameters}", script, censoredParameters ?? parameters);
+                logService.Information(LogType.All, "Script {script} starting with parameters {parameters}", scriptFile, censoredParameters ?? parameters);
             }
             else
             {
-                logService.Information(LogType.All, "Script {script} starting", script);
+                logService.Information(LogType.All, "Script {script} starting", scriptFile);
             }
 
             // Start process and monitor output/status
-            var psi = CreatePsi(script, parameters);
+            var psi = CreatePsi(scriptFile, parameters);
             using var process = new Process { StartInfo = psi };
             var output = new StringBuilder();
             var ret = new StringBuilder();
@@ -210,12 +223,12 @@ namespace PKISharp.WACS.Clients
         /// <summary>
         /// Create new ProcessStartInfo object based on provided inputs
         /// </summary>
-        /// <param name="script"></param>
+        /// <param name="script">Path with environment variables already expanded</param>
         /// <param name="parameters"></param>
         /// <returns></returns>
         private ProcessStartInfo CreatePsi(string script, string? parameters)
         {
-            var actualScript = Environment.ExpandEnvironmentVariables(script);
+            var actualScript = script;
             var actualParameters = parameters;
             if (actualScript.EndsWith(".ps1"))
             {
@@ -231,7 +244,7 @@ namespace PKISharp.WACS.Clients
             else if (actualScript.EndsWith(".sh"))
             {
                 actualScript = "sh";
-                actualParameters = $"{script} {parameters}";
+                actualParameters = $"\"{script.Replace("\"", "\\\"")}\" {parameters}";
             }
             var ret = new ProcessStartInfo(actualScript)
             {
@@ -249,5 +262,13 @@ namespace PKISharp.WACS.Clients
 
         [GeneratedRegex("{.+?}")]
         private static partial Regex TokenRegex();
+
+        /// <summary>
+        /// Everything except letters, numbers and harmless punctuation. Modifier
+        /// letters are not allowed either, because Windows converts some of them
+        /// to regular quotes for programs that do not support Unicode.
+        /// </summary>
+        [GeneratedRegex(@"[^\p{L}\p{N} .,:/\\_=?+*~@\[\]-]|\p{IsSpacingModifierLetters}")]
+        private static partial Regex UnsafeTextRegex();
     }
 }

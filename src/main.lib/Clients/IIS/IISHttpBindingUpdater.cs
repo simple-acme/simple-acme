@@ -211,7 +211,7 @@ namespace PKISharp.WACS.Clients.IIS
                     if (fit == 90)
                     {
                         return 
-                            identifier is DnsIdentifier dns && dns.Value.StartsWith('*') &&
+                            identifier is DnsIdentifier dns && dns.Host.IsWildcard &&
                             !ctx.BindingOptions.Flags.HasFlag(SSLFlags.CentralCertStore);
                     }
                     return false;

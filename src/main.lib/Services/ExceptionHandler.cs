@@ -44,7 +44,7 @@ namespace PKISharp.WACS.Services
                         // InnerMost exception is logged with Error priority
                         if (!string.IsNullOrEmpty(message))
                         {
-                            log.Error($"({{type}}) {message}: {{message}}", currentException.GetType().Name, currentException.Message);
+                            log.Error("({type}) {context:l}: {message}", currentException.GetType().Name, message, currentException.Message);
                         }
                         else
                         {
@@ -69,7 +69,7 @@ namespace PKISharp.WACS.Services
             }
             else if (!string.IsNullOrEmpty(message))
             {
-                log.Error(message);
+                log.Error("{message:l}", message);
             }
             ExitCode = -1;
             return outMessage;

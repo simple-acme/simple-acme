@@ -3,6 +3,7 @@ using ACMESharp.Protocol.Resources;
 using Autofac;
 using PKISharp.WACS.Clients.Acme;
 using PKISharp.WACS.DomainObjects;
+using PKISharp.WACS.DomainObjects.Identifiers;
 using PKISharp.WACS.Plugins;
 using PKISharp.WACS.Plugins.Base;
 using PKISharp.WACS.Plugins.Base.Options;
@@ -36,7 +37,7 @@ namespace PKISharp.WACS.Context
             {
                 throw new InvalidOperationException("Missing authorization identifier.");
             }
-            Identifier = parameters.AuthorizationContext.Authorization.Identifier.Value;
+            Identifier = Identifier.Parse(parameters.AuthorizationContext.Authorization.Identifier);
             Label = parameters.Label;
             TargetPart = parameters.TargetPart;
             AuthorizationContext = parameters.AuthorizationContext;
@@ -50,7 +51,7 @@ namespace PKISharp.WACS.Context
         }
         public bool Valid { get; }
         public ILifetimeScope Scope { get; }
-        public string Identifier { get; }
+        public Identifier Identifier { get; }
         public string Label { get; }
         public IEnumerable<string> ChallengeTypes { get; }
         public string PluginName { get; }

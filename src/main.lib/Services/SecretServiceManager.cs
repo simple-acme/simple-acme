@@ -414,7 +414,7 @@ namespace PKISharp.WACS.Services
                 return;
             }
             await backend.PutSecret(key.Key, value);
-            log.Information("Vault secret {key} successfully stored in backend {backend}", key, key.Provider);
+            log.Information("Vault secret {key} successfully stored in backend {backend}", key.Original, key.Provider);
         }
 
         private ISecretService? GetService(string? key) => Services.FirstOrDefault(b => string.Equals(b.Prefix, key));
