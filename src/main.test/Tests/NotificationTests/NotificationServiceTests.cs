@@ -107,7 +107,7 @@ namespace PKISharp.WACS.UnitTests.Tests.NotificationTests
                 builder.RegisterInstance(Recording);
                 _container = builder.Build();
                 var plugins = new PluginService(Log, new TestAssemblyService());
-                Service = new NotificationService(_container, Log, plugins);
+                Service = new NotificationService(_container, Log, new Mock.Services.MockSettingsService(), plugins);
             }
 
             public void Dispose() => _container.Dispose();
