@@ -5,6 +5,7 @@ using PKISharp.WACS.Plugins.Interfaces;
 using PKISharp.WACS.Services;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 namespace PKISharp.WACS.Extensions
@@ -122,7 +123,17 @@ namespace PKISharp.WACS.Extensions
             var starting = ci.Intermediates.LastOrDefault() ?? ci.Leaf;
             using var chain = new X509Chain();
             var netCertificate = X509CertificateLoader.LoadCertificate(starting.GetEncoded());
-            _ = chain.Build(netCertificate);
+            try
+            {
+                _ = chain.Build(netCertificate);
+            }
+            catch (CryptographicException)
+            {
+                // The operating system can refuse to process certificates of
+                // a type that it doesn't know (e.g. Merkle Tree Certificates),
+                // in which case there is no root to be found either
+                return null;
+            }
             if (chain.ChainElements.Count > 1 &&
                 !chain.ChainStatus.Any(status => (status.Status & X509ChainStatusFlags.PartialChain) != 0))
             { 

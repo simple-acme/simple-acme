@@ -55,6 +55,17 @@ namespace PKISharp.WACS.Plugins.StorePlugins
             {
                 return rsaCng.Key.UniqueName;
             }
+#pragma warning disable SYSLIB5006 // ML-DSA certificate extensions are marked as experimental
+            using var mlDsa = cert.GetMLDsaPrivateKey();
+#pragma warning restore SYSLIB5006
+            if (mlDsa is MLDsaCng mlDsaCng)
+            {
+                using var key = mlDsaCng.GetKey();
+                if (!string.IsNullOrWhiteSpace(key.UniqueName))
+                {
+                    return key.UniqueName;
+                }
+            }
 
             // Fallback using Win32 API magic, might not be needed at all anymore?
 

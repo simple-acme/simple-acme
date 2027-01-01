@@ -1,5 +1,12 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Org.BouncyCastle.Asn1.Sec;
+using Org.BouncyCastle.Asn1.X509;
+using Org.BouncyCastle.Crypto.Generators;
+using Org.BouncyCastle.Crypto.Operators;
+using Org.BouncyCastle.Crypto.Parameters;
+using Org.BouncyCastle.Math;
 using Org.BouncyCastle.Pkcs;
+using Org.BouncyCastle.Security;
 using Org.BouncyCastle.X509;
 using PKISharp.WACS.Configuration.Settings;
 using PKISharp.WACS.DomainObjects;
@@ -133,6 +140,79 @@ btUK9CQkVXXUE5FDNjWBh/WxofE=
             var main = collection.FirstOrDefault(x => !collection.Any(y => x.Subject == y.Issuer));
             Assert.IsNotNull(main);
             Assert.IsNotNull(certinfo.GetRoot());
+        }
+
+        /// <summary>
+        /// CA certificate for Merkle Tree Certificates, which doesn't have a
+        /// regular signature. Windows throws an exception when asked to build
+        /// a chain for it.
+        /// </summary>
+        [TestMethod]
+        public void RootOfUnsupportedChain()
+        {
+            var ca = @"-----BEGIN CERTIFICATE-----
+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
+-----END CERTIFICATE-----";
+            var issuer = PemService.ParsePem<X509Certificate>(ca);
+            Assert.IsNotNull(issuer);
+
+            // Leaf certificate that refers to the CA
+            var random = new SecureRandom();
+            var keyGenerator = new ECKeyPairGenerator();
+            keyGenerator.Init(new ECKeyGenerationParameters(SecObjectIdentifiers.SecP256r1, random));
+            var keyPair = keyGenerator.GenerateKeyPair();
+            var generator = new X509V3CertificateGenerator();
+            generator.SetSerialNumber(BigInteger.One);
+            generator.SetIssuerDN(issuer.SubjectDN);
+            generator.SetSubjectDN(new X509Name("CN=www.example.com"));
+            generator.SetNotBefore(DateTime.UtcNow.AddDays(-1));
+            generator.SetNotAfter(DateTime.UtcNow.AddDays(1));
+            generator.SetPublicKey(keyPair.Public);
+            generator.AddExtension(
+                X509Extensions.SubjectAlternativeName,
+                false,
+                new GeneralNames(new GeneralName(GeneralName.DnsName, "www.example.com")));
+            var leaf = generator.Generate(new Asn1SignatureFactory("SHA256WITHECDSA", keyPair.Private, random));
+
+            var pfx = PfxService.GetPfx(PfxProtectionMode.Default);
+            pfx.Store.SetCertificateEntry("leaf", new X509CertificateEntry(leaf));
+            pfx.Store.SetCertificateEntry("ca", new X509CertificateEntry(issuer));
+            var certinfo = new CertificateInfo(pfx);
+            Assert.AreEqual(issuer, certinfo.Intermediates.Single());
+            Assert.IsNull(certinfo.GetRoot());
         }
 
 

@@ -271,9 +271,16 @@ namespace PKISharp.WACS
             }
             await orderProcessor.ExecuteOrders(runnableContexts, runLevel);
 
-
-            // Handle all the store/install steps
-            await orderProcessor.ProcessOrders(runnableContexts, result);
+            if (renewal.New && runLevel.HasFlag(RunLevel.Test) && !await input.PromptYesNo($"[--test] Store and install the certificate(s)?", true))
+            {
+                // Early escape for testing validation/order only
+                result.Abort = true;
+            }
+            else
+            {
+                // Handle all the store/install steps
+                await orderProcessor.ProcessOrders(runnableContexts);
+            }
 
             // Run the post-execution script. Note that this is different
             // from the script installation pluginService, which is handled

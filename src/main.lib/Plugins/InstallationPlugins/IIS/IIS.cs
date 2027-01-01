@@ -1,3 +1,4 @@
+using Org.BouncyCastle.Crypto.Parameters;
 using PKISharp.WACS.Clients.IIS;
 using PKISharp.WACS.DomainObjects;
 using PKISharp.WACS.DomainObjects.Identifiers;
@@ -8,6 +9,7 @@ using PKISharp.WACS.Services.Serialization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 namespace PKISharp.WACS.Plugins.InstallationPlugins
@@ -26,7 +28,7 @@ namespace PKISharp.WACS.Plugins.InstallationPlugins
         internal const string Trigger = "IIS";
         internal const string ID = "ea6a5be3-f8de-4d27-a6bd-750b619b2ee2";
 
-        Task<bool> IInstallationPlugin.Install(
+        async Task<bool> IInstallationPlugin.Install(
             Dictionary<Type, StoreInfo> storeInfo,
             ICertificateInfo newCertificate,
             ICertificateInfo? oldCertificate)
@@ -124,49 +126,70 @@ namespace PKISharp.WACS.Plugins.InstallationPlugins
                 }
             }
             bindingFlags &= SSLFlags.OptionalFlags;
+            var bindingOptions = new BindingOptions().WithFlags(bindingFlags);
 
+            // Pick between CentralSsl and CertificateStore
+            bindingOptions = centralSslForHttp
+                ? bindingOptions.
+                    WithFlags(SSLFlags.CentralCertStore | bindingOptions.Flags)
+                : bindingOptions.
+                    WithThumbprint(newCertificate.GetHash()).
+                    WithStore(certificateStoreName);
+
+            try
+            {
+                await UpdateHttpBindings(newCertificate, oldCertificate, bindingOptions);
+                await UpdateFtpBindings(newCertificate, oldCertificate, certificateStoreName);
+            }
+            catch (COMException ex) when (newCertificate.PrivateKey is MLDsaPrivateKeyParameters && ex.HResult == -2147023537)
+            {
+                log.Error(ex, "ML-DSA certificates are not yet supported by this version of Windows/IIS.");
+                return false;
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex, "Failed to update binding(s)");
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Update HTTP bindings
+        /// </summary>
+        /// <param name="newCertificate"></param>
+        /// <param name="oldCertificate"></param>
+        /// <param name="baseOptions"></param>
+        /// <returns></returns>
+        private async Task UpdateHttpBindings(ICertificateInfo newCertificate,ICertificateInfo? oldCertificate, BindingOptions baseOptions)
+        {
             foreach (var part in target.Parts)
             {
                 var httpIdentifiers = part.Identifiers.OfType<DnsIdentifier>();
-                var bindingOptions = new BindingOptions().WithFlags(bindingFlags);
-
-                // Pick between CentralSsl and CertificateStore
-                bindingOptions = centralSslForHttp
-                    ? bindingOptions.
-                        WithFlags(SSLFlags.CentralCertStore | bindingOptions.Flags)
-                    : bindingOptions.
-                        WithThumbprint(newCertificate.GetHash()).
-                        WithStore(certificateStoreName);
-
+                var bindingOptions = baseOptions;
                 switch (part.SiteType)
                 {
                     case IISSiteType.Web:
                         // Optionaly overrule the standard IP for new bindings 
                         if (!string.IsNullOrEmpty(options.NewBindingIp))
                         {
-                            bindingOptions = bindingOptions.
-                                WithIP(options.NewBindingIp);
+                            bindingOptions = bindingOptions.WithIP(options.NewBindingIp);
                         }
                         // Optionaly overrule the standard port for new bindings 
                         if (options.NewBindingPort > 0)
                         {
-                            bindingOptions = bindingOptions.
-                                WithPort(options.NewBindingPort.Value);
+                            bindingOptions = bindingOptions.WithPort(options.NewBindingPort.Value);
                         }
                         if (part.SiteId != null)
                         {
-                            bindingOptions = bindingOptions.
-                                WithSiteId(part.SiteId.Value);
+                            bindingOptions = bindingOptions.WithSiteId(part.SiteId.Value);
                         }
                         iisClient.UpdateHttpSite(httpIdentifiers, bindingOptions, oldCertificate?.GetHash(), newCertificate.SanNames);
-                        if (certificateStore) 
-                        {
-                            iisClient.UpdateFtpSite(0, certificateStoreName, newCertificate, oldCertificate);
-                        }
                         break;
                     case IISSiteType.Ftp:
-                        // Update FTP site
-                        iisClient.UpdateFtpSite(part.SiteId!.Value, certificateStoreName, newCertificate, oldCertificate);
+                        // FTP bindings are handled in UpdateFtpBindings, but there is a chance
+                        // that the user has manually added the FTP certificate to one or more HTTP
+                        // bindings, so we run this function to make sure those are updated as well
                         iisClient.UpdateHttpSite(httpIdentifiers, bindingOptions, oldCertificate?.GetHash(), newCertificate.SanNames);
                         break;
                     default:
@@ -174,8 +197,33 @@ namespace PKISharp.WACS.Plugins.InstallationPlugins
                         break;
                 }
             }
-            
-            return Task.FromResult(true);
+        }
+
+        /// <summary>
+        /// Update FTP bindings
+        /// </summary>
+        /// <param name="newCertificate"></param>
+        /// <param name="oldCertificate"></param>
+        /// <param name="certificateStoreName"></param>
+        /// <returns></returns>
+        private async Task UpdateFtpBindings(ICertificateInfo newCertificate, ICertificateInfo? oldCertificate, string? certificateStoreName)
+        {
+            if (string.IsNullOrWhiteSpace(certificateStoreName))
+            {
+                return;
+            }
+            var ftpParts = target.Parts.Where(p => p.SiteType == IISSiteType.Ftp);
+            if (!ftpParts.Any())
+            {
+                // No FTP sites were specifically matched but the user may have manually added the
+                // certificate to the default FTP site or any other ones, so we run this function
+                // to make sure those are updated as well
+                iisClient.UpdateFtpSite(0, certificateStoreName, newCertificate, oldCertificate);
+            }
+            foreach (var part in ftpParts)
+            {
+                iisClient.UpdateFtpSite(part.SiteId!.Value, certificateStoreName, newCertificate, oldCertificate);
+            }
         }
     }
 }

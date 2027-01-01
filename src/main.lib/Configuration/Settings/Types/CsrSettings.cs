@@ -17,6 +17,11 @@ namespace PKISharp.WACS.Configuration.Settings.Types
         IEcSettings Ec { get; }
 
         /// <summary>
+        /// ML-DSA key settings
+        /// </summary>
+        IMlDsaSettings MlDsa { get; }
+
+        /// <summary>
         /// RSA key settings
         /// </summary>
         IRsaSettings Rsa { get; }
@@ -26,6 +31,7 @@ namespace PKISharp.WACS.Configuration.Settings.Types
     {
         public string? DefaultCsr => Get(x => x.DefaultCsr);
         public IEcSettings Ec => new InheritEcSettings(Chain.Select(c => c?.Ec));
+        public IMlDsaSettings MlDsa => new InheritMlDsaSettings(Chain.Select(c => c?.MlDsa));
         public IRsaSettings Rsa => new InheritRsaSettings(Chain.Select(c => c?.Rsa));
     }
 
@@ -38,5 +44,6 @@ namespace PKISharp.WACS.Configuration.Settings.Types
 
         public RsaSettings? Rsa { get; set; }
         public EcSettings? Ec { get; set; }
+        public MlDsaSettings? MlDsa { get; set; }
     }
 }

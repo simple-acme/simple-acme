@@ -21,7 +21,7 @@ using X509Extension = Org.BouncyCastle.Asn1.X509.X509Extension;
 namespace PKISharp.WACS.Plugins.CsrPlugins
 {
     /// <summary>
-    /// Common implementation between RSA and EC certificates
+    /// Common implementation between different key types
     /// </summary>
     public abstract class CsrPlugin<TOptions>(ILogService log, ISettings settings, ProtectedStringFactory psFactory, TOptions options) : 
         ICsrPlugin
@@ -54,7 +54,7 @@ namespace PKISharp.WACS.Plugins.CsrPlugins
             CsrPlugin<TOptions>.ProcessSan(identifiers, extensions);
 
             var csr = new Pkcs10CertificationRequest(
-                new Asn1SignatureFactory(GetSignatureAlgorithm(), keys.Private),
+                new Asn1SignatureFactory(GetSignatureAlgorithm(keys.Private), keys.Private),
                 dn,
                 keys.Public,
                 new DerSet(new AttributePkcs(
@@ -112,7 +112,20 @@ namespace PKISharp.WACS.Plugins.CsrPlugins
             await FileInfoExtensions.SafeWrite(cachePath, rawData.DiskValue(_settings.Security.EncryptConfig));
         }
 
-        public abstract string GetSignatureAlgorithm();
+        /// <summary>
+        /// Algorithm used to sign the CSR
+        /// </summary>
+        /// <param name="privateKey"></param>
+        /// <returns></returns>
+        public abstract string GetSignatureAlgorithm(AsymmetricKeyParameter privateKey);
+
+        /// <summary>
+        /// Read key pair back from the cached PEM data
+        /// </summary>
+        /// <param name="pem"></param>
+        /// <returns></returns>
+        internal virtual AsymmetricCipherKeyPair? ParseKeyPair(string pem) =>
+            PemService.ParsePem<AsymmetricCipherKeyPair>(pem);
 
         /// <summary>
         /// Get public and private keys
@@ -131,7 +144,7 @@ namespace PKISharp.WACS.Plugins.CsrPlugins
                 {
                     try
                     {
-                        _keyPair = PemService.ParsePem<AsymmetricCipherKeyPair>(_cacheData);
+                        _keyPair = ParseKeyPair(_cacheData);
                         if (_keyPair == null)
                         {
                             throw new InvalidDataException("key");
