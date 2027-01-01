@@ -40,6 +40,6 @@ namespace PKISharp.WACS.Plugins.CsrPlugins
             return subjectKeyPair;
         }
 
-        public override string GetSignatureAlgorithm() => _settings.Csr.Rsa.SignatureAlgorithm;
+        public override string GetSignatureAlgorithm(AsymmetricKeyParameter privateKey) => _settings.Csr.Rsa.SignatureAlgorithm;
     }
 }

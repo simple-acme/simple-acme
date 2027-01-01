@@ -190,9 +190,9 @@ namespace PKISharp.WACS
 
                 if (orderResult.Success == false)
                 {
-                    // Do not try to store/install the rest of the certificates
-                    // after one fails to do that
-                    break;
+                    // Don't bother collecting the due date if the order failed,
+                    // it will be retried on the next run anyway.
+                    continue;
                 }
 
                 // Store dynamically calculated due date in renewal result
@@ -221,8 +221,7 @@ namespace PKISharp.WACS
         /// Run a single order that's part of the renewal 
         /// </summary>
         /// <param name="context"></param>
-        /// <param name="runLevel"></param>
-        /// <returns></returns>
+        /// <returns>bool: true is abort, false is continue</returns>
         private async Task<bool> ProcessOrder(OrderContext context)
         {
             try
@@ -470,6 +469,7 @@ namespace PKISharp.WACS
             Dictionary<Type, StoreInfo> storeInfo)
         {
             // Run installation pluginService(s)
+            var success = true;
             try
             {
                 var installContext = context.Renewal.InstallationPluginOptions.
@@ -501,6 +501,7 @@ namespace PKISharp.WACS
                         // something useful, and also we don't want to break compatability for users depending
                         // on scripts that return an error
                         context.OrderResult.AddErrorMessage($"Installation plugin {installationPlugin.Meta.Name} encountered an error");
+                        success = false;
                     }
                 }
             }
@@ -510,7 +511,7 @@ namespace PKISharp.WACS
                 context.OrderResult.AddErrorMessage($"Install failed: {reason}");
                 return false;
             }
-            return true;
+            return success;
         }
 
         /// <summary>

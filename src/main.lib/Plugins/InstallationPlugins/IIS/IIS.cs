@@ -1,3 +1,4 @@
+using Org.BouncyCastle.Crypto.Parameters;
 using PKISharp.WACS.Clients.IIS;
 using PKISharp.WACS.DomainObjects;
 using PKISharp.WACS.DomainObjects.Identifiers;
@@ -8,6 +9,7 @@ using PKISharp.WACS.Services.Serialization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 namespace PKISharp.WACS.Plugins.InstallationPlugins
@@ -26,7 +28,7 @@ namespace PKISharp.WACS.Plugins.InstallationPlugins
         internal const string Trigger = "IIS";
         internal const string ID = "ea6a5be3-f8de-4d27-a6bd-750b619b2ee2";
 
-        Task<bool> IInstallationPlugin.Install(
+        async Task<bool> IInstallationPlugin.Install(
             Dictionary<Type, StoreInfo> storeInfo,
             ICertificateInfo newCertificate,
             ICertificateInfo? oldCertificate)
@@ -124,20 +126,41 @@ namespace PKISharp.WACS.Plugins.InstallationPlugins
                 }
             }
             bindingFlags &= SSLFlags.OptionalFlags;
+            var bindingOptions = new BindingOptions().WithFlags(bindingFlags);
 
+            // Pick between CentralSsl and CertificateStore
+            bindingOptions = centralSslForHttp
+                ? bindingOptions.
+                    WithFlags(SSLFlags.CentralCertStore | bindingOptions.Flags)
+                : bindingOptions.
+                    WithThumbprint(newCertificate.GetHash()).
+                    WithStore(certificateStoreName);
+
+            try
+            {
+                await UpdateParts(bindingOptions, newCertificate, oldCertificate);
+            }
+            catch (COMException ex) when (newCertificate.PrivateKey is MLDsaPrivateKeyParameters && ex.HResult == -2147023537)
+            {
+                log.Error(ex, "ML-DSA certificates are not yet supported by this version of Windows/IIS.");
+                return false;
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex, "Failed to update binding(s)");
+                return false;
+            }
+            return true;
+        }
+
+        private async Task UpdateParts(
+            BindingOptions bindingOptions,
+            ICertificateInfo newCertificate,
+            ICertificateInfo? oldCertificate)
+        {
             foreach (var part in target.Parts)
             {
                 var httpIdentifiers = part.Identifiers.OfType<DnsIdentifier>();
-                var bindingOptions = new BindingOptions().WithFlags(bindingFlags);
-
-                // Pick between CentralSsl and CertificateStore
-                bindingOptions = centralSslForHttp
-                    ? bindingOptions.
-                        WithFlags(SSLFlags.CentralCertStore | bindingOptions.Flags)
-                    : bindingOptions.
-                        WithThumbprint(newCertificate.GetHash()).
-                        WithStore(certificateStoreName);
-
                 switch (part.SiteType)
                 {
                     case IISSiteType.Web:
@@ -159,14 +182,14 @@ namespace PKISharp.WACS.Plugins.InstallationPlugins
                                 WithSiteId(part.SiteId.Value);
                         }
                         iisClient.UpdateHttpSite(httpIdentifiers, bindingOptions, oldCertificate?.GetHash(), newCertificate.SanNames);
-                        if (certificateStore) 
+                        if (!string.IsNullOrWhiteSpace(bindingOptions.Store))
                         {
-                            iisClient.UpdateFtpSite(0, certificateStoreName, newCertificate, oldCertificate);
+                            iisClient.UpdateFtpSite(0, bindingOptions.Store, newCertificate, oldCertificate);
                         }
                         break;
                     case IISSiteType.Ftp:
                         // Update FTP site
-                        iisClient.UpdateFtpSite(part.SiteId!.Value, certificateStoreName, newCertificate, oldCertificate);
+                        iisClient.UpdateFtpSite(part.SiteId!.Value, bindingOptions.Store, newCertificate, oldCertificate);
                         iisClient.UpdateHttpSite(httpIdentifiers, bindingOptions, oldCertificate?.GetHash(), newCertificate.SanNames);
                         break;
                     default:
@@ -174,8 +197,6 @@ namespace PKISharp.WACS.Plugins.InstallationPlugins
                         break;
                 }
             }
-            
-            return Task.FromResult(true);
         }
     }
 }

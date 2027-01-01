@@ -20,8 +20,8 @@
     "DefaultBaseUriImport": "https://acme-v01.api.letsencrypt.org/",
     "PostAsGet": true,
     "ValidateServerCertificate": true,
-    "RetryCount": 15,
-    "RetryInterval": 5,
+    "RetryCount": 20,
+    "RetryInterval": 10,
     "PreferredIssuer": null,
     "CertificateProfile": null,
     "MaxDomains": 100,
@@ -135,6 +135,9 @@
     "Ec": {
       "CurveName": "secp384r1",
       "SignatureAlgorithm": "SHA512withECDSA"
+    },
+    "MlDsa": {
+      "ParameterSet": "ML-DSA-65"
     }
   },
   "Store": {
