@@ -61,10 +61,8 @@ namespace PKISharp.WACS.Extensions
         public static async Task<FileInfo> PfxSave(this ICertificateInfo ci, string path, string? password = null)
         {
             var fi = new FileInfo(path);
-            using var fs = fi.Open(FileMode.Create);
             using var stream = PfxStream(ci, password);
-            await stream.CopyToAsync(fs);
-            await fs.FlushAsync();
+            await fi.PrivateSave(stream);
             fi.Refresh();
             return fi;
         }

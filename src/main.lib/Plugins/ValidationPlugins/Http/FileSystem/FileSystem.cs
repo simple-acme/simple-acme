@@ -64,7 +64,8 @@ namespace PKISharp.WACS.Plugins.ValidationPlugins.Http
                 fi.Directory.Create();
             }
             log.Verbose("Writing file to {path}", path);
-            await fi.SafeWrite(content);
+            // Regular write, because the web server has to be able to read this
+            await File.WriteAllTextAsync(path, content);
         }
 
         /// <summary>

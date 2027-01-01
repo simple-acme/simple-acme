@@ -14,6 +14,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace PKISharp.WACS.Plugins.StorePlugins
@@ -102,11 +103,11 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 }
 
                 // Save chains
-                await FileInfoExtensions.SafeWrite(Path.Combine(_path, $"{name}-crt.pem"), certString);
-                await FileInfoExtensions.SafeWrite(Path.Combine(_path, $"{name}-chain.pem"), certString + chainString);
-                await FileInfoExtensions.SafeWrite(Path.Combine(_path, $"{name}-chain-full.pem"), certString + chainString + rootString);
-                await FileInfoExtensions.SafeWrite(Path.Combine(_path, $"{name}-chain-only.pem"), chainString);
-                await FileInfoExtensions.SafeWrite(Path.Combine(_path, $"{name}-chain-only-full.pem"), chainString + rootString);
+                await SavePem($"{name}-crt.pem", certString);
+                await SavePem($"{name}-chain.pem", certString + chainString);
+                await SavePem($"{name}-chain-full.pem", certString + chainString + rootString);
+                await SavePem($"{name}-chain-only.pem", chainString);
+                await SavePem($"{name}-chain-only-full.pem", chainString + rootString);
 
                 // Private key
                 if (input.PrivateKey != null)
@@ -151,7 +152,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                     }
                     if (!string.IsNullOrEmpty(pkPem))
                     {
-                        await FileInfoExtensions.SafeWrite(Path.Combine(_path, $"{name}-key.pem"), pkPem);
+                        await SavePem($"{name}-key.pem", pkPem);
                     }
                     else
                     {
@@ -172,6 +173,12 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 _log.Error(ex, "Error exporting .pem files to folder");
                 return null;
             }
+        }
+
+        private async Task SavePem(string fileName, string content)
+        {
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(content));
+            await new FileInfo(Path.Combine(_path, fileName)).PrivateSave(stream);
         }
 
         public Task Delete(ICertificateInfo input, IFriendlyNameInfo friendlyNameInfo) => Task.CompletedTask;

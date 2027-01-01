@@ -71,10 +71,8 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 var dest = PathForIdentifier(name);
                 var data = input.AsCollection(X509KeyStorageFlags.EphemeralKeySet, _log, _settings).Export(X509ContentType.Pkcs7) ?? throw new Exception();
                 var fi = new FileInfo(dest);
-                using var fs = fi.Open(FileMode.Create);
                 using var stream = new MemoryStream(data);
-                await stream.CopyToAsync(fs);
-                await fs.FlushAsync();
+                await fi.PrivateSave(stream);
                 _log.Information("Updated {fi}", fi.FullName);
             }
             catch (Exception ex)
