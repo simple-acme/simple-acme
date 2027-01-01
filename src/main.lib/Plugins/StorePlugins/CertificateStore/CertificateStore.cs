@@ -198,7 +198,7 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                     StructuralComparisons.StructuralEqualityComparer.Equals(binding.CertificateHash, hash) &&
                     Equals(binding.CertificateStoreName, _storeName))))
                 {
-                    _log.Error("The previous certificate was detected in IIS. Configure the IIS installation step to auto-update bindings.");
+                    _log.Error("The previous certificate is still used by at least one IIS binding, so it was not removed from the store. Review and update or remove the remaining bindings manually.");
                     return Task.CompletedTask;
                 }
             }
