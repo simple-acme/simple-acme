@@ -253,14 +253,17 @@ namespace PKISharp.WACS
                 {
                     return false;
                 }
-                // Success only after store and install have been done
-                context.OrderResult.Success = true;
 
-                if (context.PreviousCertificate != null &&
-                    context.NewCertificate.Thumbprint != context.PreviousCertificate.Thumbprint)
+                // Success if no (fatal) errors happened during store and install
+                if (context.OrderResult.Success == null)
                 {
-                    // Delete the previous certificate from the store(s)
-                    await HandleStoreRemove(context, context.PreviousCertificate, storeContexts);
+                    context.OrderResult.Success = true;
+                    if (context.PreviousCertificate != null &&
+                        context.NewCertificate.Thumbprint != context.PreviousCertificate.Thumbprint)
+                    {
+                        // Delete the previous certificate from the store(s)
+                        await HandleStoreRemove(context, context.PreviousCertificate, storeContexts);
+                    }
                 }
             }
             catch (Exception ex)
