@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 namespace PKISharp.WACS.Services.Encryption
 {
     /// <summary>
-    /// Fallback implementation that doesn't do anything
+    /// Use the Windows DPAPI to encrypt/decrypt configuration data/passwords.
     /// </summary>
     [SupportedOSPlatform("windows")]
     internal class DpApiProtector : IProtector

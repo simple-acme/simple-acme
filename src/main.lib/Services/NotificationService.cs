@@ -1,5 +1,6 @@
 ﻿using Autofac;
 using PKISharp.WACS.DomainObjects;
+using PKISharp.WACS.Plugins.NotificationPlugins;
 using PKISharp.WACS.Services.Interfaces;
 using Serilog.Events;
 using System;
@@ -12,14 +13,40 @@ namespace PKISharp.WACS.Services
     internal class NotificationService(
         ILifetimeScope scope,
         ILogService log,
+        ISettings settings,
         IPluginService pluginService)
     {
         private readonly ILogService _log = log;
+        private readonly ISettings _settings = settings;
         private readonly IEnumerable<INotificationTarget> _targets = [.. pluginService.
                 GetNotificationTargets().
                 Select(b => scope.Resolve(b.Backend)).
                 OfType<INotificationTarget>()];
-        private IEnumerable<INotificationTarget> EnabledTargets => _targets.Where(t => !t.State.Disabled);
+
+        /// <summary>
+        /// Decide which plugins to trigger for notification
+        /// </summary>
+        private IEnumerable<INotificationTarget> EnabledTargets
+        {
+            get
+            {
+                var ret = _targets.Where(t => !t.State.Disabled);
+                if (_settings.Valid)
+                {
+                    // Regular operation, send to all enabled targets
+                    return ret;
+                }
+                else
+                {
+                    // With invalid settings, we will only allow
+                    // email notifications to be sent, because it
+                    // is too risky to allow a script to be executed
+                    // or custom plugin assembly to be called when the
+                    // settings folder is potentially compromised.
+                    return ret.Where(t => t is NotificationTargetEmail);
+                }
+            }
+        }
 
         /// <summary>
         /// Handle created notification

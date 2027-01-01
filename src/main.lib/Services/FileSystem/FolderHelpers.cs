@@ -160,11 +160,7 @@ namespace PKISharp.WACS.Configuration.Settings
                     }
                 }
             }
-            if (trusted)
-            {
-                log.Debug("... owner and access control list of {folder} verified.", root.FullName);
-                return true;
-            }
+
 
             var fileMessages = new Dictionary<string, HashSet<string>>();
             var folderMessages = new Dictionary<string, HashSet<string>>();
@@ -201,7 +197,7 @@ namespace PKISharp.WACS.Configuration.Settings
             }
             foreach (var key in folderMessages)
             {
-                log.Warning("{count} folder(s) {key} - check verbose log for overview", key.Value.Count, key.Key);
+                log.Warning("{count} folder(s) {key}", key.Value.Count, key.Key);
                 foreach (var path in key.Value)
                 {
                     log.Verbose("- {path}", path);
@@ -209,14 +205,28 @@ namespace PKISharp.WACS.Configuration.Settings
             }
             foreach (var key in fileMessages)
             {
-                log.Warning("{count} file(s) {key} - check verbose log for overview", key.Value.Count, key.Key);
+                log.Warning("{count} file(s) {key}", key.Value.Count, key.Key);
                 foreach (var path in key.Value)
                 {
                     log.Verbose("- {path}", path);
                 }
             }
+            
+            if (trusted)
+            {
+                if (fileMessages.Count == 0 && folderMessages.Count == 0)
+                {
+                    log.Debug("... owner and access control list of {folder} verified.", root.FullName);
+                    return true;
+                }
+                else
+                {
+                    log.Warning("- One or more children are owned by or accessible to untrusted users.", ownerInfo.Name);
+                }
+            }
             log.Warning("Please review the folder and its contents and manually address any security issues.");
-            if (level == VerificationLevel.Strict && !trusted)
+            log.Warning("The log file or --verbose output will show details to investigate.");
+            if (level == VerificationLevel.Strict)
             {
                 log.Error($"This is fatal because Security.StrictFolderAccessChecks is enabled in settings.json");
                 return false;
