@@ -238,6 +238,7 @@ namespace PKISharp.WACS
                 var storeInfo = new Dictionary<Type, StoreInfo>();
                 if (!await HandleStoreAdd(context, context.NewCertificate, storeContexts, storeInfo))
                 {
+                    // If stores fail, we don't have anything to install, so we abort the processing
                     return;
                 }
 

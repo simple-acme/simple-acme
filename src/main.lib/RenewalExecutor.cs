@@ -271,7 +271,7 @@ namespace PKISharp.WACS
             }
             await orderProcessor.ExecuteOrders(runnableContexts, runLevel);
 
-            if (renewal.New && runLevel.HasFlag(RunLevel.Test) && !await input.PromptYesNo($"[--test] Store and install the certificate for order?", true))
+            if (renewal.New && runLevel.HasFlag(RunLevel.Test) && !await input.PromptYesNo($"[--test] Store and install the certificate(s)?", true))
             {
                 // Early escape for testing validation/order only
                 result.Abort = true;
