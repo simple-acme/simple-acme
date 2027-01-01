@@ -40,6 +40,15 @@ namespace PKISharp.WACS.Configuration.Settings
             _globalSettings = globalSettings;
             _settings = globalSettings;
 
+            // Check this after already setting it so that we can get a notification
+            // out to the user if the folder is not properly configured.
+            if (!_folderHelpers.EnsureFolder(
+                _settings.Client.ConfigRoot, "global configuration",
+                _settings.Security.StrictFolderAccessChecks ? VerificationLevel.Strict : VerificationLevel.Basic))
+            {
+                return;
+            }   
+
             Uri? defaultBaseUri;
             try
             {
@@ -98,21 +107,6 @@ namespace PKISharp.WACS.Configuration.Settings
                     _log.Error(ex.InnerException.Message);
                     ex = ex.InnerException;
                 }
-                return null;
-            }
-            try
-            {
-                var success = _folderHelpers.EnsureFolder(
-                    ret.Client.ConfigRoot, "global configuration", 
-                    ret.Security.StrictFolderAccessChecks ? VerificationLevel.Strict : VerificationLevel.Basic);
-                if (!success)
-                {
-                    return null;
-                }
-            }
-            catch (Exception ex)
-            {
-                _log.Error(ex, "Error initializing program");
                 return null;
             }
             return ret;
