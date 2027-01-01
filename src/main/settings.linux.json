@@ -20,7 +20,7 @@
     "DefaultBaseUriImport": "https://acme-v01.api.letsencrypt.org/",
     "PostAsGet": true,
     "ValidateServerCertificate": true,
-    "RetryCount": 20,
+    "RetryCount": 60,
     "RetryInterval": 10,
     "PreferredIssuer": null,
     "CertificateProfile": null,
