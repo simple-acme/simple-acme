@@ -52,9 +52,9 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 options.Path :
                 settings.Store.CentralSsl?.DefaultPath;
 
-            if (path != null && path.ValidPath(log))
+            if (path.ValidPath(log, out var expanded))
             {
-                _path = path;
+                _path = expanded;
                 _log.Debug("Using CentralSsl path: {_path}", _path);
             }
             else

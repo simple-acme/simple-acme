@@ -134,8 +134,21 @@ namespace PKISharp.WACS.Extensions
         /// <param name="input"></param>
         /// <param name="logService"></param>
         /// <returns></returns>
-        public static bool ValidPath(this string? input, ILogService logService)
+        public static bool ValidPath(this string? input, ILogService logService) => 
+            input.ValidPath(logService, out _);
+
+        /// <summary>
+        /// Test if string represents a valid directory path, and get the 
+        /// path that was tested, i.e. with environment variables expanded. 
+        /// That's the one to use for accessing the directory.
+        /// </summary>
+        /// <param name="input"></param>
+        /// <param name="logService"></param>
+        /// <param name="expanded"></param>
+        /// <returns></returns>
+        public static bool ValidPath(this string? input, ILogService logService, [NotNullWhen(true)] out string? expanded)
         {
+            expanded = null;
             if (string.IsNullOrWhiteSpace(input))
             {
                 logService.Error("No path specified");
@@ -143,12 +156,14 @@ namespace PKISharp.WACS.Extensions
             }
             try
             {
-                var di = new DirectoryInfo(Environment.ExpandEnvironmentVariables(input));
+                var path = Environment.ExpandEnvironmentVariables(input);
+                var di = new DirectoryInfo(path);
                 if (!di.Exists)
                 {
                     logService.Error("Directory {path} does not exist", di.FullName);
                     return false;
                 }
+                expanded = path;
                 return true;
             }
             catch

@@ -59,9 +59,9 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 options.Path :
                 settings.Store.PfxFile?.DefaultPath;
 
-            if (path != null && path.ValidPath(log))
+            if (path.ValidPath(log, out var expanded))
             {
-                _path = path;
+                _path = expanded;
                 _log.Debug("Using pfx file path: {_path}", _path);
             }
             else

@@ -43,9 +43,9 @@ namespace PKISharp.WACS.Plugins.StorePlugins
                 options.Path :
                 DefaultPath(settings);
 
-            if (path != null && path.ValidPath(log))
+            if (path.ValidPath(log, out var expanded))
             {
-                _path = path;
+                _path = expanded;
                 _log.Debug("Using p7b file path: {_path}", _path);
             }
             else

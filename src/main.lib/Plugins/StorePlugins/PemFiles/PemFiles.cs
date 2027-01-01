@@ -59,10 +59,10 @@ namespace PKISharp.WACS.Plugins.StorePlugins
             {
                 path = settings.Store.PemFiles.DefaultPath;
             }
-            if (!string.IsNullOrWhiteSpace(path) && path.ValidPath(log))
+            if (path.ValidPath(log, out var expanded))
             {
-                _log.Debug("Using .pem files path: {path}", path);
-                _path = path;
+                _path = expanded;
+                _log.Debug("Using .pem files path: {_path}", _path);
             }
             else
             {
